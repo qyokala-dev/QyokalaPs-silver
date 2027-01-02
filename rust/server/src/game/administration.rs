@@ -2,7 +2,11 @@ use super::economy::{check, numbers};
 use super::*;
 use rusqlite::params;
 impl Game {
-    pub(super) fn maximize(&self, category: &str) -> Result<(String, Vec<Envelope>)> {
+    pub(super) fn maximize(
+        &self,
+        category: &str,
+        only: Option<i64>,
+    ) -> Result<(String, Vec<Envelope>)> {
         self.economic_tx(|| {
             let mut out = Vec::new();
             if category == "level" {
@@ -18,23 +22,32 @@ impl Game {
             }
             check(["characters","talents","constellations"].contains(&category),"Unknown maximum-state category")?;
             let cap = i(self.content.row("economy","p_worldleveltable",i(&self.level()?,"world_level_max")).context("World cap missing")?,"max_character_level");
+            let roster = self.characters()?;
+            let roster: Vec<&Value> = match only {
+                Some(instance) => {
+                    let picked = roster.iter().filter(|c| i(c,"inst_id")==instance).collect::<Vec<_>>();
+                    ensure!(!picked.is_empty(), "Character instance {instance} is not owned");
+                    picked
+                }
+                None => roster.iter().collect(),
+            };
             let mut count=0;
-            for c in self.characters()? {
-                let instance=i(&c,"inst_id"); let id=i(&c,"character_id"); let mut dirty=false;
+            for c in roster {
+                let instance=i(c,"inst_id"); let id=i(c,"character_id"); let mut dirty=false;
                 match category {
                     "characters" => {
                         let (level,tier)=self.content.attributes.maximum_character(id,cap).context("Character lacks supported growth profile")?;
-                        if i(&c,"level")!=level || i(&c,"break_level")!=tier || i(&c,"exp")!=0 {self.save_growth(instance,level,0,tier)?;dirty=true;}
+                        if i(c,"level")!=level || i(c,"break_level")!=tier || i(c,"exp")!=0 {self.save_growth(instance,level,0,tier)?;dirty=true;}
                     }
                     "constellations" => {
                         for d in rows(&self.content.systems["tables"],"p_constellationtable").iter().filter(|r|i(r,"CharacterID")==id) {
                             dirty |= self.db()?.execute("INSERT OR IGNORE INTO qy_constellation VALUES(?1,?2)",params![instance,i(d,"Point")])?==1;
                         }
-                        if dirty {out.push(self.r("SC_CONSTELLATION_ACTIVE_RSP",json!({"result":0,"constellation_elem":self.constellation_data(&c)?}))?);}
+                        if dirty {out.push(self.r("SC_CONSTELLATION_ACTIVE_RSP",json!({"result":0,"constellation_elem":self.constellation_data(c)?}))?);}
                     }
                     _ => {
                         let template=rows(&self.content.systems["tables"],"p_talenttemplatetable").iter().find(|r|i(r,"CharacterID")==id).map_or(0,|r|i(r,"TemplateID"));
-                        let nodes=rows(&self.content.systems["tables"],"p_talentnodetable").iter().filter(|r|i(r,"TemplateID")==template && i(r,"UnlockLevel")<=i(&c,"level")).collect::<Vec<_>>();
+                        let nodes=rows(&self.content.systems["tables"],"p_talentnodetable").iter().filter(|r|i(r,"TemplateID")==template && i(r,"UnlockLevel")<=i(c,"level")).collect::<Vec<_>>();
                         ensure!(nodes.len()<=4096,"Talent node count exceeds bound");
                         for _ in 0..nodes.len() {
                             let mut changed=false;
@@ -42,7 +55,7 @@ impl Game {
                                 let number=i(node,"NodeID");
                                 let mut ready=true; for parent in numbers(node,"ParentIDList") {if self.talent_level(instance,parent)?==0 {ready=false;break;}}
                                 if !ready {continue;}
-                                let target=rows(&self.content.systems["tables"],"p_talentskillcontenttable").iter().filter(|r|i(r,"CharacterID")==id && i(r,"NodeID")==number && i(r,"BreakLevel")<=i(&c,"break_level")).map(|r|i(r,"Level")).max().unwrap_or_else(||i64::from(rows(&self.content.systems["tables"],"p_talentattributecontenttable").iter().any(|r|i(r,"CharacterID")==id && i(r,"NodeID")==number)));
+                                let target=rows(&self.content.systems["tables"],"p_talentskillcontenttable").iter().filter(|r|i(r,"CharacterID")==id && i(r,"NodeID")==number && i(r,"BreakLevel")<=i(c,"break_level")).map(|r|i(r,"Level")).max().unwrap_or_else(||i64::from(rows(&self.content.systems["tables"],"p_talentattributecontenttable").iter().any(|r|i(r,"CharacterID")==id && i(r,"NodeID")==number)));
                                 if target>self.talent_level(instance,number)? {
                                     self.db()?.execute("INSERT INTO qy_talent VALUES(?1,?2,?3) ON CONFLICT(instance,node) DO UPDATE SET level=excluded.level",params![instance,number,target])?;
                                     out.push(self.r("SC_TALENT_LEVEL_CHANGED_NTF",json!({"inst_id":instance,"node_info":{"node_id":number,"level":target}}))?);dirty=true;changed=true;

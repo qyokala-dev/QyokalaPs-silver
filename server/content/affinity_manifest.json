@@ -1,11 +1,53 @@
 {
   "client_sha256": "a100d60c3fd46452060778bcb6931c290382a3a83080717ee4e717eebcda0b45",
-  "affinity_sha256": "b970c3fa30908a103bdcf2cede03872059f42023742c1ed184701772d777fff9",
+  "affinity_sha256": "d35eb57b1a57e52584c4c1fb7bbc1ee947bc66add887b250ae21d682075b0bac",
   "source_sha256": {
     "c_affinitycharacterbaseinfo": "988eebef437cc59441db2fce105ce60c4aa036950c9cb580c7353247402fe17f",
     "p_affinitycommon": "322810cdf03c3c438d63d5ba7d1218f8465072b1ce3633b21fcc2d468c7b1edb",
     "p_affinitygift": "078332001d35d591768cad6623db41e06fbf400ab064ed613b8dfc40b61c2431",
     "p_affinitylevel": "56086f85e38a3871dfb42d518f78f4dc52ae819b207a78c4ffa222f4246a3033"
   },
-  "enum_source_sha256": "11da6f54e94b52e8a10caccad25659e091ee0cbc96251e73c3ecd51722d98f39"
+  "enum_source_sha256": "11da6f54e94b52e8a10caccad25659e091ee0cbc96251e73c3ecd51722d98f39",
+  "added_source_files": {
+    "p_affinityevent": {
+      "source_file": "SilverPalace_Data/BinData/p_affinityevent.json",
+      "rows": 27,
+      "source_json_sha256": "a2e77c9a47234b60542d6f245fd56a31cb4ff2ebcf74365e56ae7f0155cfd824"
+    },
+    "c_affinityevent": {
+      "source_file": "SilverPalace_Data/BinData/c_affinityevent.json",
+      "rows": 144,
+      "source_json_sha256": "94f6093922a69f97358b0e4325694aeb2fd33a23ae4c9e42ceb6bd3561fa7a7f"
+    },
+    "c_affinitymemoir": {
+      "source_file": "SilverPalace_Data/BinData/c_affinitymemoir.json",
+      "rows": 24,
+      "source_json_sha256": "db868a3241e9f346409bf400f71b483c02db2aad7c0820b666d0b8e900bcdbbc"
+    },
+    "c_affinityassistantpos": {
+      "source_file": "SilverPalace_Data/BinData/c_affinityassistantpos.json",
+      "rows": 6,
+      "source_json_sha256": "e654f6779f69a13bbb98f04acb055e5ed94343e992ddf15404951e3bbe9f24fd"
+    },
+    "p_affinityinteractionreward": {
+      "source_file": "SilverPalace_Data/BinData/p_affinityinteractionreward.json",
+      "rows": 24,
+      "source_json_sha256": "a5bdbca5b879b7e39be241a883bab6869b4ec61baeb81fc7a4e174830767b39d"
+    },
+    "c_affinityinvitelocation": {
+      "source_file": "SilverPalace_Data/BinData/c_affinityinvitelocation.json",
+      "rows": 9,
+      "source_json_sha256": "cf3738c622eddb0f2c0416bdb0b4da3d5fcce5375378c1ecde39f0dc344296a3"
+    },
+    "c_affinityanimation": {
+      "source_file": "SilverPalace_Data/BinData/c_affinityanimation.json",
+      "rows": 22,
+      "source_json_sha256": "fc0ddd5782689f226482c38342b10bfe66fdece2df170e707e658523d6277942"
+    },
+    "p_affinitycharactertask": {
+      "source_file": "SilverPalace_Data/BinData/p_affinitycharactertask.json",
+      "rows": 7,
+      "source_json_sha256": "56fd83366946e90991435763426e65065cc2d430baba9e07fcd13e8fbef14365"
+    }
+  }
 }

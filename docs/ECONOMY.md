@@ -148,9 +148,12 @@ as evidence that a story sequence works.
   are synchronized. Unknown upgrade/enchantment states remain gated.
 - Character level-up validates the four actual experience materials, rarity
   costs, coins, break cap, and world cap. Exact costs are spent atomically.
-  Requests that overshoot the current cap are rejected without spending;
-  unobserved server-side recycling rules are not guessed. Breakthrough uses
-  the declared material, currency, and world requirements.
+  Reaching the level cap with leftover EXP (produced by client auto-place's
+  rounded-up book counts) stores `exp = 0` and recycles overflow EXP into
+  EXP materials returned in `recycle_items`, matching the client's authored
+  `recycle_items` rules (`spill > lowest book EXP`: highest tiers by `floor`,
+  lowest tier by `ceil`). Breakthrough uses the declared material, currency,
+  and world requirements.
 - Ordinary gems are validated through normal team updates. Each gem must be
   owned and occur once per team. Slot bounds, element conditions, and the
   cumulative 1/2/4 slot costs follow client configuration; the world budget
@@ -160,6 +163,16 @@ as evidence that a story sequence works.
   in one transaction. Unsupported result effects roll back the entire craft.
 - Supported fixed reward boxes and recipe items can be used. Unknown item
   effects return an explicit error and preserve the item.
+- Items with the `AddBuffEffect` use type apply the outside buffs of their
+  `p_itemeffecttable` effect row. The server records every buff in `qy_buff`
+  with the authored battle count from `p_outsidebufftable`, replaces the buffs
+  of the same mutex group, refreshes a buff that is used twice and reports the
+  change through `SC_BUFF_ADD`, `SC_BUFF_DEL` and `SC_BUFF_UPDATE`. The
+  login-time `CS_BUFF_SYNC` returns the buffs of the role and expired buffs
+  are dropped. Buff items whose effect row is missing stay rejected, and the
+  buff shop items are applied when they are granted because the client shows
+  no use button for them. The healing and attribute bonus of a buff stay
+  client side; the server keeps the state and the protocol in sync only.
 
 ## Quest rewards and save compatibility
 

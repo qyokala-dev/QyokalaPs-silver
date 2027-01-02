@@ -238,6 +238,7 @@ if excess==0{continue}
                     "UnlockComposeRecipe",
                     "SelectAward",
                     "AddStamina",
+                    "AddBuffEffect",
                 ]
                 .iter()
                 .any(|n| self.effect(n) == effect),
@@ -278,7 +279,9 @@ if excess==0{continue}
                 }
             } else {
                 check(
-                    selected.is_empty() && args.len() == 1,
+                    args.len() == 1
+                        && (selected.is_empty()
+                            || effect == self.effect("AddBuffEffect") && selected.len() == 1),
                     "Unexpected item parameters",
                 )?;
                 if effect == self.effect("AddStamina") {
@@ -288,6 +291,33 @@ if excess==0{continue}
                             .context("Stamina use overflow")?,
                         &mut changes,
                     )?;
+                } else if effect == self.effect("AddBuffEffect") {
+                    // Edible and buff items apply the authored outside buffs.
+                    // The client cannot use the buff shop items from the bag,
+                    // those are applied when they are granted.
+                    check(amount == 1, "Buff items are used one at a time")?;
+                    check(selected.len() <= 1, "Unexpected item parameters")?;
+                    if let Some(target) = selected.first() {
+                        check(
+                            !query(
+                                self.db()?,
+                                "SELECT instance FROM qy_character WHERE role=?1 AND instance=?2",
+                                params![self.role()?, *target],
+                            )?
+                            .is_empty(),
+                            "Item target character is unavailable",
+                        )?;
+                    }
+                    let buffs = self.buff_effect(item)?;
+                    self.apply_buffs(&buffs, &mut changes)?;
+                    let effect_row = self
+                        .content
+                        .row("economy", "p_itemeffecttable", args[0])
+                        .context("Item buff effect template is unavailable")?;
+                    let satiety = i(effect_row, "Satiety");
+                    if satiety > 0 {
+                        self.add_satiety(satiety * amount, &mut changes)?;
+                    }
                 } else if effect == self.effect("AddDrop") {
                     for (id, count) in self.fixed_drop(args[0])? {
                         changes.extend(

@@ -1,0 +1,27 @@
+{
+  "client_sha256": "A100D60C3FD46452060778BCB6931C290382A3A83080717EE4E717EEBCDA0B45",
+  "lock_picking_sha256": "17004e2e239979ecb3cf303a34122ae6398b191c1b5834b753214fd4a2992226",
+  "scope": "Build-matched Lock Picking definitions: P_LockPinTable, P_LockPickingLevelTable, P_LockDifficultyTable and P_LockInstanceTable.",
+  "sources": [
+    {
+      "table": "p_lockpintable",
+      "rows": 5,
+      "source_json_sha256": "43ed4048ab9e3c7762b3a78a23f3b177fceda209881c43dbb540b4f66de9f8df"
+    },
+    {
+      "table": "p_lockpickingleveltable",
+      "rows": 5,
+      "source_json_sha256": "178967f5a5140ad0653869baa107c48f74744c4ef4396db29ddcced087a2e8c9"
+    },
+    {
+      "table": "p_lockdifficultytable",
+      "rows": 4,
+      "source_json_sha256": "8d604895f123555dc476f422dfa52686547a78045f5d83970d1b1b7838e45e38"
+    },
+    {
+      "table": "p_lockinstancetable",
+      "rows": 39,
+      "source_json_sha256": "87d9029fc11dc2d0cdd1ec697256ae482b4f588c46cf9d59794674aea096cd69"
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "client_sha256": "A100D60C3FD46452060778BCB6931C290382A3A83080717EE4E717EEBCDA0B45",
+  "wanted_sha256": "8fcb0f3ba35fb36091cdb6c77fea18a117b81c9a5c3a8a15dfaaa2aa1179fd57",
+  "scope": "Build-matched Wanted Poster (Hilbert's Hotel) content: entries/posters, talent tree, weekly credit milestones, player switches, catalyst gems, revive costs, blessings/relics/creatures definitions, route process/event/NPC schedules, shops, adventures, season, configuration and stamina exchange tables.",
+  "sources": [
+    {
+      "table": "p_wantedposterentrytable",
+      "rows": 16,
+      "source_json_sha256": "b116d9eea00c22c474a7969994a6f19e8987ef55490b23846a4ed3a8fa4e0ed5"
+    },
+    {
+      "table": "p_wantedpostertable",
+      "rows": 3,
+      "source_json_sha256": "ff3e4f45ab194c164bd0ccd35778d39a1e60ded2eb002040705cd437027c6dc5"
+    },
+    {
+      "table": "p_wptalenttable",
+      "rows": 1,
+      "source_json_sha256": "aae9e55255d68f3cdd6f60f1b647fdb219968544cfa540b6db866e05c24681fc"
+    },
+    {
+      "table": "p_wptalentnodetable",
+      "rows": 54,
+      "source_json_sha256": "4282c6a85747f37286a1a27ca572057cfc0a5340e2ce926ffe4cafda383a9ce1"
+    },
+    {
+      "table": "p_wpcredittable",
+      "rows": 2,
+      "source_json_sha256": "99646633d8f3e9813404374f53f78ed510a2b91eca292ac4949876bd63ab4f5a"
+    },
+    {
+      "table": "p_wpcreditawardtable",
+      "rows": 12,
+      "source_json_sha256": "6b9c8a960a0d641d49b8b4375c67e1c677dc088b1a1ba04fc060c7f88f6ef968"
+    },
+    {
+      "table": "p_wpswitch",
+      "rows": 3,
+      "source_json_sha256": "340d922617873f21fc7120bb3caf9127cb634a54298c6331660ff4503ecde3e8"
+    },
+    {
+      "table": "p_wpgem",
+      "rows": 269,
+      "source_json_sha256": "0268309ea751e0a3c5deef083d12624ed407a9f3e34336c4a331ee31485d59b5"
+    },
+    {
+      "table": "p_wpgempool",
+      "rows": 334,
+      "source_json_sha256": "248525667f0783c93c7fa5e0394021c2d401446b74a38076201343fa668f2eba"
+    },
+    {
+      "table": "p_wantedposterrevive",
+      "rows": 3,
+      "source_json_sha256": "4215b70781d614b5742cb99d8c6b745ae8355640cfcf3928e67063345a7bb65e"
+    },
+    {
+      "table": "p_wantedposterblesstable",
+      "rows": 195,
+      "source_json_sha256": "8a0945e38b77c276da37251ba1396094acaa9dcd69e6772caf676e06be725e90"
+    },
+    {
+      "table": "p_wantedposterrelictable",
+      "rows": 54,
+      "source_json_sha256": "c95758411faf3c6a138ab90cf6257832e6e121b28cd19134b3e8836476386208"
+    },
+    {
+      "table": "p_wantedpostercreaturetable",
+      "rows": 64,
+      "source_json_sha256": "901eec462046510837e19fb36aa9ca3d696003aab3094f1156d10b901108afb8"
+    },
+    {
+      "table": "p_wantedposterprocesstable",
+      "rows": 153,
+      "source_json_sha256": "5127040392011b1dd7a70f9c0c46b3dbcbb79542dabebd9a27c21dc7806b0ad4"
+    },
+    {
+      "table": "p_wantedpostereventtable",
+      "rows": 247,
+      "source_json_sha256": "1bc0d1c80b2318cef7597623043c8edfd4a51a8443ab1334bae39dda313961f0"
+    },
+    {
+      "table": "p_wantedposternpc",
+      "rows": 277,
+      "source_json_sha256": "9a9c382d6d09225dd6dfe983ae068eaa175039bb0085760ebab89348790605df"
+    },
+    {
+      "table": "p_wantedposterconfig",
+      "rows": 10,
+      "source_json_sha256": "7fcbfe98be0ffa1cbe341fc4f4a17c3e5e4db6414246f77f54d50534e42de874"
+    },
+    {
+      "table": "p_staminaexchangetable",
+      "rows": 2,
+      "source_json_sha256": "b1566880c3c38c734fcf3b528d0aee9edcf950f1c7ef1ca1b110f3608e5f0904"
+    },
+    {
+      "table": "p_staminaexchangecosttable",
+      "rows": 8,
+      "source_json_sha256": "0c84eade54817e387d90b51b19136f6daedc7771a24deee4cd14f7c3317340b1"
+    },
+    {
+      "table": "p_wantedposterstepcounttable",
+      "rows": 203,
+      "source_json_sha256": "ea8858cea1b8d4e14b44c5f270af5c4436bba81d23d49a64095285f988d207da"
+    },
+    {
+      "table": "p_wpshop",
+      "rows": 289,
+      "source_json_sha256": "4672522554337b8b26f78fa4575c152e1787d327a5020c0f2d96fa463777f40c"
+    },
+    {
+      "table": "p_wantedpostershop",
+      "rows": 17,
+      "source_json_sha256": "ca7df72075bce4722a71987d8ff17fb77579536f3ef24d0cfd6d15445ebddfdc"
+    },
+    {
+      "table": "p_wpadventuretable",
+      "rows": 41,
+      "source_json_sha256": "7586d57e203a04209c32251fcf6213f542ea8b9fe31b68a284c22f652be9a338"
+    },
+    {
+      "table": "p_wpblessshop",
+      "rows": 112,
+      "source_json_sha256": "0c6b34dd2912864d9b643dd8444e57da5f537adc17c1308f7a74750491d18191"
+    },
+    {
+      "table": "p_wprelicshop",
+      "rows": 25,
+      "source_json_sha256": "88e2c530241885bee795aa40b386ce81896b12b29201c10e5372f73a62c723cb"
+    },
+    {
+      "table": "p_wpcreatureshop",
+      "rows": 1,
+      "source_json_sha256": "72f0b7c0873cfe565e089f66fa0c73709dc0759ae808a3feb3710f4799e1a0ca"
+    },
+    {
+      "table": "p_wantedposterseasontable",
+      "rows": 1,
+      "source_json_sha256": "fd53157625ca7fb455a06c1c92da11feaa676c0ee62adf8391d4e2fd979f4eed"
+    }
+  ]
+}

@@ -5,6 +5,14 @@ edition = "2024"
 rust-version = "1.95"
 publish = false
 
+[[bin]]
+name = "qyokala-client-tools"
+path = "src/main.rs"
+
+[[bin]]
+name = "QyokalaLauncher"
+path = "src/bin/qyokala_launcher.rs"
+
 [dependencies]
 anyhow = "1"
 hex = "0.4"

@@ -58,14 +58,60 @@ stored day. This reset schedule is private-server policy, not an official
 schedule claim.
 
 Dedicated quest allowance is consumed before ordinary allowance as an explicit
-local priority policy. Invite gifts are rejected because invite-session
-validation is not implemented. The info snapshot advertises zero available
-invites. No extra ordinary gift allowance or efficiency bonus is invented.
+local priority policy. Invite gifts are accepted while the role still has an
+invite of the current day; they do not consume the quest allowance. The info
+snapshot reports the remaining daily invites of the role. No extra ordinary
+gift allowance or efficiency bonus is invented.
 
 Each new valid gift request is a separate operation. The transport protects
 packet replay; identical requests are not deduplicated forever, because the
 player may intentionally give the same item again. Fixed reward claims have
 their own persisted claimed-level protection.
+
+## Couple actions, appointments, invites and rollback
+
+Four interaction protocols are implemented from the authored affinity tables
+(`p_affinityinteractionreward`, `c_affinityanimation`, `c_affinityinvitelocation`,
+`p_affinitycharactertask`):
+
+- `CS_REQ_AFFINITY_COUPLE_ACTION` accepts a couple action of the owned
+  character, records it in `red_point_info.completed_couple_action_ids`,
+  unlocks the authored memoir photo of that action and runs the couple-action
+  affinity event (type 17, ten affinity once per day, with its memoir card).
+  A locked action, an unknown action and a character the player does not own
+  are refused.
+- `CS_REQ_AFFINITY_ACCEPT_DATE_TASK` accepts an authored appointment whose
+  affinity level, unlock task and unfinished date task match, and starts that
+  date task. The completion of a date task records
+  `completed_date_task_ids`, writes the type-24 memoir event with the task
+  identity, unlocks the appointment photo and grants the appointment reward
+  once through its own receipt.
+- `CS_REQ_AFFINITY_INVITE_START` spends one of the two daily invites of the
+  role, counts the invite of that character and place and remembers the played
+  scenario. An unknown place, a locked place, a foreign scenario and an
+  exhausted daily count are refused with the native affinity codes.
+- `CS_REQ_AFFINITY_ROLLBACK_TASK` returns the in-flight affinity date tasks to
+  their first step and clears their recorded progress, as the client does when
+  a romantic date starts. The request is rate limited per role; the window is
+  a local policy.
+
+The daily invite reset follows the same local **00:00 UTC** policy as the
+gift allowance. All four mappings stay `runtime_verified: false`.
+
+## Gameplay events
+
+Gameplay subsystems report their own affinity event, because the client only
+sends `CS_REQ_AFFINITY_EVENT` from its dialogue interface:
+
+- a collected world object reports `Collect` (3), or `OpenChest` (4) when the
+  template is a chest (`EnmCollectionType.CHEST` is collection type 1 in the
+  client tables);
+- a cleared world battle reports `WorldBattle` (2).
+
+`PoiTaskFinished` (1) and `LetterReceived` (27) stay unwired: the per
+character target of those events is not recoverable from the current tables,
+and a team event would count them for characters that never took part in the
+quest or letter.
 
 ## Remaining gates
 
@@ -76,9 +122,9 @@ gift value is rejected **before any item, experience or quota is consumed**.
 This boundary is a local guard, not a claim about official return-gift behavior.
 No replacement drop distribution is invented.
 
-Appointments, invite sessions, assistants, memoir progression, activity-event
-affinity, stage-break behavior and efficiency bonuses remain incomplete.
-Their presence in client metadata does not make them implemented gameplay.
+Assistants, activity-event affinity, stage-break behavior and efficiency
+bonuses remain incomplete. Their presence in client metadata does not make
+them implemented gameplay.
 
 ## Storage and diagnostics
 

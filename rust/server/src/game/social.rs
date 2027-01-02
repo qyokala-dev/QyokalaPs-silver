@@ -191,10 +191,15 @@ impl Game {
             .content
             .enum_value("EnmItemReason", "ENM_ITEM_CHANGE_GM")?;
         self.economic_tx(|| match parts.as_slice(){
-            ["/level" | "/reputation","max"]=>self.maximize("level"),
-            ["/character","max"]=>self.maximize("characters"),
-            ["/talent","max"]=>self.maximize("talents"),
-            ["/constellation","max"]=>self.maximize("constellations"),
+            ["/level" | "/reputation","max"]=>self.maximize("level",None),
+            ["/character","max"]=>self.maximize("characters",None),
+            ["/talent","max"]=>self.maximize("talents",None),
+            ["/constellation","max"]=>self.maximize("constellations",None),
+            ["/charset",rest @ ..]=>self.console_charset(rest),
+            ["/motive",rest @ ..]=>self.console_motive(rest),
+            ["/epiphany",rest @ ..]=>self.console_epiphany(rest),
+            ["/implement",rest @ ..]=>self.console_implement(rest),
+            ["/suit",rest @ ..]=>self.console_suit(rest),
             ["/unlock","all"]=>self.unlock_all(),
             ["/quest",args @ ..]=>self.quest_command(args),
             ["/give",item,count] if *item!="all"=>{let id=super::quest_actions::positive(item)?;let count=super::quest_actions::positive(count)?;Ok((format!("Granted item {id}, quantity {count}; saved locally."),self.grant_assets(&[(id,count)],"gm:give",reason)?))},
@@ -208,8 +213,48 @@ impl Game {
             ["/stamina","max"]=>self.economic_tx(||{self.energy()?;let held:i64=self.db()?.query_row("SELECT stamina FROM qy_energy WHERE role=?1",[self.role()?],|r|r.get(0))?;let maximum=self.energy_constant("MaxStamina")?;let mut n=Vec::new();if held<maximum{self.add_stamina(maximum-held,&mut n)?;}Ok((format!("Local admin: stamina {maximum}/{maximum}."),n))}),
             ["/battle"]=>Ok(("[offline-practice:enter] Attack practice mode. Use /battle stop to return.".into(),vec![])),
             ["/battle","stop"]=>Ok(("[offline-practice:leave] Exploration mode.".into(),vec![])),
-            _=>Ok(("Qyokala Rust command bot: /give all [characters|weapons|currency [target]|costumes] | /give <item_id> <quantity> | /wallet | /inventory | /stamina max | /level max | /reputation max | /character max | /talent max | /constellation max | /unlock all | /quest list|start|next | /gacha rules|overflow|claim | /worldskill points <tree> <balance> | /battle [stop]. Admin changes affect this local account only.".into(),vec![]))
+            _=>Ok(("Qyokala Rust command bot: /give all [characters|weapons|currency [target]|costumes] | /give <item_id> <quantity> | /motive <id> [level] [break] [refine] | /epiphany <id> [refine <0-5>] [enchant <id> <0-4>]... | /implement <id> [refine] | /suit <suit_id> [max|all] | /charset <character_id> level <n>|talents|constellation | /wallet | /inventory | /stamina max | /level max | /reputation max | /character max | /talent max | /constellation max | /unlock all | /quest list|start|next | /gacha rules|overflow|claim | /worldskill points <tree> <balance> | /battle [stop]. Admin changes affect this local account only.".into(),vec![]))
         })
+    }
+    /// Executes a Qyokala Bot command against an offline profile on behalf of
+    /// the web GM console. Both messages are mirrored into the chat history so
+    /// they appear in game; returned envelopes are dropped because a console
+    /// session has no live transport attached.
+    pub fn console_command(
+        accounts: Arc<Accounts>,
+        content: Arc<Content>,
+        account: Account,
+        text: &str,
+    ) -> Result<String> {
+        let command = text.trim();
+        check(
+            (1..=1024).contains(&command.len()) && command.starts_with('/'),
+            "Console command must be a bot command of 1..1024 bytes starting with '/'",
+        )?;
+        let mut game = Game::new(
+            accounts.clone(),
+            content,
+            Arc::new(tokio::sync::Semaphore::new(1)),
+        );
+        game.db = Some(accounts.profile(&account)?);
+        game.account = Some(account);
+        game.phase = Phase::Account;
+        game.initialize_economy()?;
+        let role = game.role()?;
+        let (reply, envelopes) = match game.admin_command(command) {
+            Ok(pair) => pair,
+            Err(e) if e.downcast_ref::<RuleViolation>().is_some() => (e.to_string(), vec![]),
+            Err(e) => return Err(e),
+        };
+        game.chat_message(role, BOT, command)?;
+        game.chat_message(BOT, role, &reply)?;
+        tracing::info!(
+            event = "GM_CONSOLE_COMMAND",
+            role,
+            command,
+            envelopes = envelopes.len()
+        );
+        Ok(reply)
     }
     fn bulk_grant(
         &self,

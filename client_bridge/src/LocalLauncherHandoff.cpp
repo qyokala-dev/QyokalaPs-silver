@@ -58,21 +58,67 @@ std::string JsonString(std::string_view value) {
     }
     result.push_back('"'); return result;
 }
+bool IsVerifiedLauncherDirectory(const std::filesystem::path& directory) {
+    std::error_code error;
+    const auto executable = directory / L"SilverPalaceLauncherGlobal.exe";
+    if (!std::filesystem::is_regular_file(executable, error) || error) return false;
+    if (!std::filesystem::is_regular_file(directory / L"launcher_ipc.dll", error) || error) return false;
+    return HashFile(executable) == profile::launcher_ui_sha256;
+}
+void AddMatch(std::vector<std::filesystem::path>& matches, const std::filesystem::path& directory) {
+    if (!IsVerifiedLauncherDirectory(directory)) return;
+    const auto canonical = std::filesystem::canonical(directory);
+    if (std::find(matches.begin(), matches.end(), canonical) == matches.end()) matches.push_back(canonical);
+}
 std::filesystem::path FindLauncherDirectory(const std::filesystem::path& install) {
     std::vector<std::filesystem::path> matches; unsigned examined = 0;
     for (const auto& item : std::filesystem::directory_iterator(install.parent_path())) {
         if (++examined > 256) throw std::runtime_error("Launcher directory count exceeds bound");
-        if (!item.is_directory()) continue;
-        const auto executable = item.path() / L"SilverPalaceLauncherGlobal.exe";
-        if (!std::filesystem::is_regular_file(executable) || !std::filesystem::is_regular_file(item.path() / L"launcher_ipc.dll")) continue;
-        if (HashFile(executable) == profile::launcher_ui_sha256) matches.push_back(std::filesystem::canonical(item.path()));
+        std::error_code error;
+        if (!item.is_directory(error) || error) continue;
+        AddMatch(matches, item.path());
     }
     if (matches.size() != 1) throw std::runtime_error("Cannot identify the matching installed launcher SDK directory");
     return matches.front();
 }
+std::filesystem::path ResolveLauncherOverride(const std::filesystem::path& configured) {
+    std::error_code error;
+    std::vector<std::filesystem::path> matches;
+    std::filesystem::path root = configured;
+    if (std::filesystem::is_regular_file(root, error) && !error) {
+        if (Equal(root.filename().wstring(), L"SilverPalaceLauncherGlobal.exe")) {
+            AddMatch(matches, root.parent_path());
+        } else {
+            root = root.parent_path();
+        }
+    }
+    if (matches.empty()) {
+        AddMatch(matches, root);
+        if (matches.empty()) {
+            unsigned examined = 0;
+            for (const auto& item : std::filesystem::directory_iterator(root, error)) {
+                if (error) break;
+                if (++examined > 256) throw std::runtime_error("Configured launcher directory count exceeds bound");
+                std::error_code item_error;
+                if (!item.is_directory(item_error) || item_error) continue;
+                AddMatch(matches, item.path());
+            }
+        }
+    }
+    if (matches.size() == 1) return matches.front();
+    if (matches.empty()) throw std::runtime_error("Configured QYOKALA_LAUNCHER_DIR does not contain a verified SilverPalaceLauncherGlobal.exe with launcher_ipc.dll");
+    throw std::runtime_error("Configured QYOKALA_LAUNCHER_DIR is ambiguous; point it to one version directory containing SilverPalaceLauncherGlobal.exe");
+}
+std::filesystem::path ConfiguredLauncherDirectory() {
+    std::array<wchar_t, 32768> value{};
+    const auto length = GetEnvironmentVariableW(L"QYOKALA_LAUNCHER_DIR", value.data(), static_cast<DWORD>(value.size()));
+    if (length && length < value.size()) return std::filesystem::path(std::wstring(value.data(), length));
+    return {};
+}
 }
 LocalLauncherHandoff::LocalLauncherHandoff(const std::filesystem::path& install, const std::filesystem::path& user_directory) {
-    const auto launcher = FindLauncherDirectory(install);
+    const auto configured = ConfiguredLauncherDirectory();
+    const auto launcher = configured.empty() ? FindLauncherDirectory(install) : ResolveLauncherOverride(configured);
     const auto paks = install / L"SDKGamedata" / L"Paks";
     if (!std::filesystem::is_directory(install / L"SDKGamedata")) throw std::runtime_error("Installed SDK data root is missing");
     std::array<UCHAR, 16> random{};

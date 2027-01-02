@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark"><title>Silver Palace GM</title>
+  <link rel="stylesheet" href="/assets/gm.css"><script src="/assets/gm.js" defer></script>
+</head>
+<body>
+  <aside class="side">
+    <div class="logo"><i></i><div><b>SILVER PALACE</b><span data-i18n="subtitle">GM 管理面板</span></div></div>
+    <nav id="nav">
+      <button type="button" data-page="overview"><svg viewBox="0 0 24 24"><path d="M3 12l9-8 9 8v8a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span data-i18n="nav_overview">概览</span></button>
+      <button type="button" data-page="characters"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm0 2c-4.4 0-8 2.2-8 5v3h16v-3c0-2.8-3.6-5-8-5z"/></svg><span data-i18n="nav_characters">角色</span></button>
+      <button type="button" data-page="motives"><svg viewBox="0 0 24 24"><path d="M12 2l2.6 6.3 6.8.5-5.2 4.4 1.6 6.6L12 16l-5.8 3.8 1.6-6.6L2.6 8.8l6.8-.5z"/></svg><span data-i18n="nav_motives">心相</span></button>
+      <button type="button" data-page="epiphanies"><svg viewBox="0 0 24 24"><path d="M9 21h6v-1H9zm3-19a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 3z"/></svg><span data-i18n="nav_epiphanies">启示</span></button>
+      <button type="button" data-page="implements"><svg viewBox="0 0 24 24"><path d="M20 6h-4V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm-10-2h4v2h-4z"/></svg><span data-i18n="nav_implements">器物</span></button>
+      <button type="button" data-page="items"><svg viewBox="0 0 24 24"><path d="M21 8l-9-6-9 6v9a2 2 0 0 0 1 1.7l8 4.5 8-4.5A2 2 0 0 0 21 17zm-9 1L4.5 5.6 12 1.9l7.5 3.7z"/></svg><span data-i18n="nav_items">道具</span></button>
+      <button type="button" data-page="commands"><svg viewBox="0 0 24 24"><path d="M8 6l-6 6 6 6 1.4-1.4L4.8 12l4.6-4.6zm8 0l-1.4 1.4L19.2 12l-4.6 4.6L16 18l6-6z"/></svg><span data-i18n="nav_commands">指令</span></button>
+    </nav>
+    <div class="side-foot">
+      <div class="side-note" id="state-note"></div>
+    </div>
+  </aside>
+  <div class="body">
+    <header class="top">
+      <h1 id="page-title" data-i18n="nav_overview">概览</h1>
+      <div class="top-right">
+        <label class="target"><span data-i18n="target">目标账号</span>
+          <select id="target"></select>
+          <i id="online-dot" class="dot" title=""></i>
+        </label>
+        <button id="lang" type="button" class="ghost">EN</button>
+      </div>
+    </header>
+    <main id="main">
+      <section class="page" data-page="overview">
+        <div class="cards" id="ov-progress"></div>
+        <div class="card"><h2 data-i18n="ov_wallet">货币</h2><div class="chips" id="ov-wallet"></div></div>
+        <div class="card"><h2 data-i18n="ov_chars">拥有角色</h2><div class="grid people" id="ov-chars"></div></div>
+        <div class="card"><h2 data-i18n="ov_inventory">背包物品</h2><div class="grid things" id="ov-inv"></div></div>
+        <div class="card"><h2 data-i18n="ov_stats">档案统计</h2><div class="cards small" id="ov-stats"></div></div>
+      </section>
+      <section class="page" data-page="characters" hidden>
+        <div class="toolbar"><input id="q-chars" class="search" placeholder=""><span id="c-count" class="count"></span></div>
+        <div class="grid people" id="char-grid"></div>
+      </section>
+      <section class="page" data-page="motives" hidden>
+        <div class="toolbar"><input id="q-motives" class="search" placeholder=""><span id="m-count" class="count"></span></div>
+        <div class="grid cards3" id="motive-grid"></div>
+      </section>
+      <section class="page" data-page="epiphanies" hidden>
+        <div class="toolbar"><input id="q-epi" class="search" placeholder=""><span id="e-count" class="count"></span></div>
+        <div class="grid cards3" id="epi-grid"></div>
+      </section>
+      <section class="page" data-page="implements" hidden>
+        <div class="toolbar"><input id="q-imp" class="search" placeholder=""><span id="s-count" class="count"></span></div>
+        <div class="grid cards3" id="suit-grid"></div>
+      </section>
+      <section class="page" data-page="items" hidden>
+        <div class="toolbar">
+          <select id="item-type"></select>
+          <input id="q-items" class="search" placeholder="">
+          <span id="i-count" class="count"></span>
+        </div>
+        <div class="card"><div id="item-list"></div><div class="more"><button id="more-items" type="button" class="ghost" hidden data-i18n="more">加载更多</button></div></div>
+      </section>
+      <section class="page" data-page="commands" hidden>
+        <div class="card">
+          <h2 data-i18n="quickTitle">快捷指令</h2>
+          <div class="grid quick" id="quick"></div>
+        </div>
+        <div class="card">
+          <h2 data-i18n="customTitle">自定义指令</h2>
+          <form id="custom" class="row nowrap">
+            <input id="command" class="grow" spellcheck="false" autocomplete="off">
+            <button type="submit" class="primary" data-i18n="sendBtn">执行</button>
+          </form>
+          <div class="chips" id="hints"></div>
+        </div>
+        <div class="card">
+          <h2 data-i18n="logTitle">执行记录</h2>
+          <div id="log" class="log" aria-live="polite"></div>
+          <button id="clear-log" type="button" class="ghost small" data-i18n="clearLog">清空</button>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="drawer-mask" hidden></div>
+  <aside id="drawer" hidden></aside>
+  <div id="toasts"></div>
+</body></html>

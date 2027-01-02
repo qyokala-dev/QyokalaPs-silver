@@ -41,6 +41,21 @@ int wmain(int argc, wchar_t** argv) {
         Check(bridge::IniOverride(L"SomeOther.ini", L"ClientVersion", L"IsAuth", 3) == nullptr, "unrelated filename preserved");
         Check(bridge::IniOverride(L"BaseVersion.ini", L"OtherSection", L"IsAuth", 3) == nullptr, "unrelated section preserved");
         Check(bridge::IniOverride(L"BaseVersion.ini", L"ClientVersion", L"IsAuth", 2) == nullptr, "other directory enum preserved");
+        bridge::SetDisplayVersion(L"1.0.1.26");
+        Check(bridge::IniOverride(L"Config/Version.ini", L"ClientVersion", L"Version", 3) != nullptr &&
+            std::wstring_view(bridge::IniOverride(L"Config/Version.ini", L"ClientVersion", L"Version", 3)) == L"1.0.1.26",
+            "display version overrides package config version");
+        Check(bridge::IniOverride(L"SilverPalace/Content/StartUpDev/Version.ini", L"ClientVersion", L"Version", 3) != nullptr,
+            "start-up version ini follows the display override");
+        Check(bridge::IniOverride(L"SilverPalace/Config/Version.ini", L"ClientVersion", L"Version", 1) != nullptr,
+            "content-directory version reads follow the display override");
+        Check(bridge::IniOverride(L"Config/Version.ini", L"ClientVersion", L"ProjectChangelist", 3) == nullptr,
+            "non-version keys stay untouched");
+        Check(bridge::IniOverride(L"Config/Version.ini", L"OtherSection", L"Version", 3) == nullptr,
+            "other sections stay untouched");
+        bridge::SetDisplayVersion(L"");
+        Check(bridge::IniOverride(L"Config/Version.ini", L"ClientVersion", L"Version", 3) == nullptr,
+            "empty display version disables the override");
         bridge::FString invalid{nullptr, 100000, 100000}; std::array<wchar_t, 256> buffer{};
         Check(!bridge::ReadString(&invalid, buffer), "oversized native string rejected");
         invalid = {reinterpret_cast<wchar_t*>(1), 8, 8};

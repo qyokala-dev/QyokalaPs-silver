@@ -9,6 +9,7 @@ target/
 **/bin/
 **/obj/
 publish/
+dist/
 .vs/
 *.user
 *.local.cmd

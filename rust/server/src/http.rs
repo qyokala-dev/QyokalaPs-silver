@@ -1,4 +1,8 @@
-use crate::accounts::{Accounts, TutorialMode};
+use crate::{
+    accounts::{Account, Accounts, TutorialMode},
+    game::{Game, console, content::Content},
+};
+use anyhow::Context;
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::{
     Method, Request, Response, StatusCode,
@@ -10,7 +14,7 @@ use hyper::{
 use hyper_util::rt::{TokioIo, TokioTimer};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::{convert::Infallible, sync::Arc, time::Duration};
+use std::{convert::Infallible, path::PathBuf, sync::Arc, time::Duration};
 use tokio::{
     net::TcpListener,
     sync::{Semaphore, watch},
@@ -58,9 +62,43 @@ fn history_html(value: &Value) -> String {
 #[derive(Clone)]
 pub struct App {
     pub accounts: Arc<Accounts>,
+    /// Loaded content enables the web GM console; tests may omit it.
+    pub content: Option<Arc<Content>>,
+    /// Root of the local wiki icon tree served at /icons/ for the GM console.
+    pub icons_root: Option<PathBuf>,
     pub http_port: u16,
     pub hash_capacity: Arc<Semaphore>,
     pub experimental_gate: Option<u16>,
+}
+impl App {
+    fn server_info(&self) -> Value {
+        json!({"http_port":self.http_port,"gateway":self.experimental_gate,"version":env!("CARGO_PKG_VERSION")})
+    }
+    /// Resolves the GM console target account: an explicit username, else the
+    /// online game client, else the first registered account.
+    fn console_target(accounts: &Accounts, requested: Option<&str>) -> anyhow::Result<Account> {
+        match requested {
+            Some(name) => accounts.find(name),
+            None => {
+                let online = accounts.online();
+                if let Some(entry) = online.first() {
+                    accounts.find(&entry.username)
+                } else {
+                    let summary = accounts
+                        .list()?
+                        .into_iter()
+                        .next()
+                        .context("No accounts registered yet")?;
+                    Ok(Account {
+                        id: summary.id,
+                        username: summary.username,
+                        tutorial: summary.tutorial,
+                        role_id: summary.role_id,
+                    })
+                }
+            }
+        }
+    }
 }
 impl App {
     pub async fn handle<B>(self, request: Request<B>) -> Result<Reply, Infallible>
@@ -141,6 +179,63 @@ impl App {
                 "text/css; charset=utf-8",
                 include_str!("../ui/history.css"),
             ),
+            (&Method::GET, "/gm") => reply(
+                StatusCode::OK,
+                "text/html; charset=utf-8",
+                include_str!("../ui/gm.html"),
+            ),
+            (&Method::GET, "/assets/gm.css") => reply(
+                StatusCode::OK,
+                "text/css; charset=utf-8",
+                include_str!("../ui/gm.css"),
+            ),
+            (&Method::GET, "/assets/gm.js") => reply(
+                StatusCode::OK,
+                "text/javascript; charset=utf-8",
+                include_str!("../ui/gm.js"),
+            ),
+            (&Method::GET, "/assets/gm_catalog.json") => reply(
+                StatusCode::OK,
+                "application/json",
+                include_str!("../../../server/content/gm_catalog.json"),
+            ),
+            (&Method::GET, path) if path.starts_with("/icons/") => {
+                let Some(root) = self.icons_root.clone() else {
+                    return error(StatusCode::NOT_FOUND, "Icon directory is not configured");
+                };
+                let relative = &path["/icons/".len()..];
+                let segments = relative.split('/').collect::<Vec<_>>();
+                let safe = segments.len() <= 6
+                    && segments.iter().all(|segment| {
+                        let segment = *segment;
+                        !segment.is_empty()
+                            && segment.len() <= 128
+                            && segment != "."
+                            && segment != ".."
+                            && segment.bytes().all(|b| {
+                                b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.')
+                            })
+                    });
+                if !safe {
+                    return error(StatusCode::BAD_REQUEST, "Invalid icon path");
+                }
+                let file = root.join(relative);
+                let kind = match file.extension().and_then(|e| e.to_str()) {
+                    Some("webp") => "image/webp",
+                    Some("png") => "image/png",
+                    Some("jpg" | "jpeg") => "image/jpeg",
+                    Some("gif") => "image/gif",
+                    _ => "application/octet-stream",
+                };
+                let read = tokio::task::spawn_blocking(move || std::fs::read(file)).await;
+                let bytes = match read {
+                    Ok(Ok(bytes)) if bytes.len() <= 4 * 1024 * 1024 => bytes,
+                    Ok(Ok(_)) => return error(StatusCode::PAYLOAD_TOO_LARGE, "Icon exceeds bound"),
+                    Ok(Err(_)) => return error(StatusCode::NOT_FOUND, "Icon not found"),
+                    Err(_) => return error(StatusCode::INTERNAL_SERVER_ERROR, "Icon read failed"),
+                };
+                reply(StatusCode::OK, kind, bytes)
+            }
             (&Method::GET | &Method::POST, "/announcement") => reply(
                 StatusCode::OK,
                 "text/html; charset=utf-8",
@@ -293,9 +388,132 @@ impl App {
                 );
                 r
             }
-            (_, "/api/login" | "/api/profile" | "/api/logout" | "/health" | "/login") => {
-                error(StatusCode::METHOD_NOT_ALLOWED, "Method unavailable")
+            (&Method::GET, "/api/gm/state") => {
+                match tokio::task::spawn_blocking({
+                    let accounts = self.accounts.clone();
+                    move || accounts.list()
+                })
+                .await
+                {
+                    Ok(Ok(accounts)) => json_reply(
+                        StatusCode::OK,
+                        json!({
+                            "server": self.server_info(),
+                            "online": self.accounts.online(),
+                            "accounts": accounts,
+                            "icons": self.icons_root.is_some(),
+                        }),
+                    ),
+                    _ => error(StatusCode::INTERNAL_SERVER_ERROR, "Could not list accounts"),
+                }
             }
+            (&Method::GET, "/api/gm/overview") => {
+                let requested = request.uri().query().and_then(|query| {
+                    query.split('&').find_map(|pair| {
+                        pair.strip_prefix("username=")
+                            .filter(|value| !value.is_empty())
+                            .map(str::to_owned)
+                    })
+                });
+                let Some(content) = self.content.clone() else {
+                    return error(
+                        StatusCode::SERVICE_UNAVAILABLE,
+                        "GM console requires loaded server content",
+                    );
+                };
+                let accounts = self.accounts.clone();
+                match tokio::task::spawn_blocking(move || {
+                    let target = App::console_target(&accounts, requested.as_deref())?;
+                    console::console_overview(accounts.clone(), content, target)
+                })
+                .await
+                {
+                    Ok(Ok(value)) => json_reply(StatusCode::OK, value),
+                    Ok(Err(e)) => {
+                        tracing::warn!(event="GM_OVERVIEW_REJECTED",reason=%e);
+                        let text = e.to_string();
+                        error(StatusCode::BAD_REQUEST, &text)
+                    }
+                    Err(e) => {
+                        tracing::error!(event="GM_OVERVIEW_FAILED",error=%e);
+                        error(StatusCode::INTERNAL_SERVER_ERROR, "Overview worker failed")
+                    }
+                }
+            }
+            (&Method::POST, "/api/gm/command") => {
+                if request
+                    .headers()
+                    .get(header::CONTENT_TYPE)
+                    .and_then(|v| v.to_str().ok())
+                    .is_none_or(|v| v.split(';').next() != Some("application/json"))
+                {
+                    return error(StatusCode::UNSUPPORTED_MEDIA_TYPE, "Use application/json");
+                }
+                if request.body().size_hint().lower() > 4096 {
+                    return error(
+                        StatusCode::PAYLOAD_TOO_LARGE,
+                        "Command body exceeds 4096 bytes",
+                    );
+                }
+                let bytes = match timeout(
+                    Duration::from_secs(10),
+                    Limited::new(request.into_body(), 4096).collect(),
+                )
+                .await
+                {
+                    Ok(Ok(body)) => body.to_bytes(),
+                    Ok(Err(_)) => {
+                        return error(StatusCode::PAYLOAD_TOO_LARGE, "Invalid or oversized body");
+                    }
+                    Err(_) => return error(StatusCode::REQUEST_TIMEOUT, "Body deadline exceeded"),
+                };
+                let Ok(request) = serde_json::from_slice::<ConsoleRequest>(&bytes) else {
+                    return error(StatusCode::BAD_REQUEST, "Invalid command fields");
+                };
+                let Some(content) = self.content.clone() else {
+                    return error(
+                        StatusCode::SERVICE_UNAVAILABLE,
+                        "GM console requires loaded server content",
+                    );
+                };
+                let accounts = self.accounts.clone();
+                match tokio::task::spawn_blocking(move || {
+                    // The GM console is a loopback admin tool: it no longer
+                    // requires a browser login, and any request may target any
+                    // local account.
+                    let target = App::console_target(&accounts, Some(&request.username))
+                        .or_else(|_| App::console_target(&accounts, None))?;
+                    Game::console_command(accounts.clone(), content, target, &request.command)
+                })
+                .await
+                {
+                    Ok(Ok(reply)) => json_reply(StatusCode::OK, json!({"reply":reply})),
+                    Ok(Err(e)) => {
+                        tracing::warn!(event="GM_CONSOLE_REJECTED",reason=%e);
+                        let text = e.to_string();
+                        error(StatusCode::BAD_REQUEST, &text)
+                    }
+                    Err(e) => {
+                        tracing::error!(event="GM_CONSOLE_FAILED",error=%e);
+                        error(StatusCode::INTERNAL_SERVER_ERROR, "Command worker failed")
+                    }
+                }
+            }
+            (
+                _,
+                "/api/login"
+                | "/api/profile"
+                | "/api/logout"
+                | "/health"
+                | "/login"
+                | "/gm"
+                | "/assets/gm.css"
+                | "/assets/gm.js"
+                | "/assets/gm_catalog.json"
+                | "/api/gm/state"
+                | "/api/gm/overview"
+                | "/api/gm/command",
+            ) => error(StatusCode::METHOD_NOT_ALLOWED, "Method unavailable"),
             _ => error(StatusCode::NOT_FOUND, "Route unavailable"),
         }
     }
@@ -350,6 +568,12 @@ struct Credentials {
     username: String,
     password: String,
     tutorial: TutorialMode,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ConsoleRequest {
+    username: String,
+    command: String,
 }
 fn reply(status: StatusCode, content_type: &'static str, body: impl Into<Bytes>) -> Reply {
     let mut r = Response::new(Full::new(body.into()));

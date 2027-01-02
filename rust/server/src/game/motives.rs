@@ -93,7 +93,18 @@ impl Content {
             "attributes",
         ))
     }
-    fn motive_refine_cap(&self, d: &Value) -> Result<i64> {
+    /// The motive attribute profile of a motive id, level and refine. The
+    /// lowest break level of that level is used because a temporary motive
+    /// carries no breakthrough of its own.
+    pub fn motive_profile_at(&self, id: i64, level: i64, refine: i64) -> Option<&[Value]> {
+        let profiles = rows(self.domain("motive_progression"), "attribute_profiles");
+        self.motive_profiles
+            .iter()
+            .filter(|((i, l, _, r), _)| *i == id && *l == level && *r == refine)
+            .min_by_key(|((_, _, tier, _), _)| *tier)
+            .map(|(_, index)| rows(&profiles[*index], "attributes"))
+    }
+    pub(super) fn motive_refine_cap(&self, d: &Value) -> Result<i64> {
         self.table("motive_progression", "p_motiverefinetemplatetable")
             .iter()
             .filter(|r| i(r, "TemplateID") == i(d, "RefineTemplateID"))
@@ -101,7 +112,7 @@ impl Content {
             .max()
             .context("Motive refine cap missing")
     }
-    fn motive_break_cap(&self, d: &Value) -> Result<i64> {
+    pub(super) fn motive_break_cap(&self, d: &Value) -> Result<i64> {
         self.table("motive_progression", "p_motivebreaktemplatetable")
             .iter()
             .filter(|r| i(r, "TemplateID") == i(d, "BreakTemplateID"))

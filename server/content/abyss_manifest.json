@@ -1,0 +1,32 @@
+{
+  "client_sha256": "a100d60c3fd46452060778bcb6931c290382a3a83080717ee4e717eebcda0b45",
+  "abyss_sha256": "948f03f7e9ace9f12e335d4706bb7a23df71efa1c6b0ab2f09096ee708047dbf",
+  "scope": "Build-matched Abyss definitions: P_AbyssTable, P_AbyssLayerTable, P_AbyssRoomTable, P_AbyssTargetTaskTable and P_AbyssRewardTable; star tiers and room target times come from authored rows.",
+  "sources": [
+    {
+      "table": "p_abysstable",
+      "rows": 3,
+      "source_json_sha256": "c432f563514ac94f77a521e50d47c3c9f418ac2d0b2e0ef7e0f1a63ebb2c5934"
+    },
+    {
+      "table": "p_abysslayertable",
+      "rows": 24,
+      "source_json_sha256": "0fc938e8d7f448d93348bb11e6c0dea9b544d3c674878c82d88a5585d57cb547"
+    },
+    {
+      "table": "p_abyssroomtable",
+      "rows": 226,
+      "source_json_sha256": "b8f53b366cd163ffa00cc6a84e1ef5904053f918567ac5d3b77d8d43583312f4"
+    },
+    {
+      "table": "p_abysstargettasktable",
+      "rows": 6,
+      "source_json_sha256": "2710698197e9c3c1ae1f63d988d6d5a604551400949c5c3d9cc198b29ef5ae8f"
+    },
+    {
+      "table": "p_abyssrewardtable",
+      "rows": 24,
+      "source_json_sha256": "af151c3414601272f23852b382bbef490c855a096f4f2dd103e1caa5146cfa4f"
+    }
+  ]
+}

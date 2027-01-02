@@ -70,6 +70,7 @@ impl Game {
                 }
             );
             let mut changes = Vec::new();
+            let mut recycle_items = Vec::new();
             if name == "CS_REQ_CHARACTER_LEVEL_UP" {
                 let items = rows(r, "items");
                 let allowed = (1..=4)
@@ -131,10 +132,44 @@ impl Game {
                         .context("Character cost overflow")?;
                     level += 1;
                 }
-                check(
-                    level != cap || exp == 0,
-                    "Character EXP exceeds current cap",
-                )?;
+                // Auto-place rounds book counts up, leaving fractional-book EXP overflow at
+                // the level cap. Recycle that overflow into materials like the client expects
+                // instead of rejecting the whole request.
+                let mut recycle = Vec::new();
+                if level == cap && exp > 0 {
+                    let mut spill = exp;
+                    exp = 0;
+                    let mut exp_items = allowed
+                        .iter()
+                        .map(|&item_id| {
+                            let def = self
+                                .content
+                                .item(item_id)
+                                .context("Character EXP item missing")?;
+                            let param = numbers(def, "Param");
+                            check(
+                                param.len() == 1 && param[0] > 0,
+                                "Invalid character EXP item",
+                            )?;
+                            Ok((item_id, param[0]))
+                        })
+                        .collect::<Result<Vec<_>>>()?;
+                    exp_items.sort_by_key(|(_, value)| *value);
+                    if spill > exp_items[0].1 {
+                        for index in (0..exp_items.len()).rev() {
+                            let (item_id, value) = exp_items[index];
+                            let count = if index > 0 {
+                                spill / value
+                            } else {
+                                (spill + value - 1) / value
+                            };
+                            if count > 0 {
+                                spill -= value * count;
+                                recycle.push((item_id, count));
+                            }
+                        }
+                    }
+                }
                 let reason = self
                     .content
                     .enum_value("EnmItemReason", "ENM_ITEM_CHANGE_CHARACTER_LEVEL_UP")?;
@@ -158,14 +193,26 @@ impl Game {
                         .context("Character currency missing")?;
                     self.spend(i(currency, "ItemID"), money, &source, reason, &mut changes)?;
                 }
+                for (item_id, count) in recycle {
+                    self.grant_core(
+                        item_id,
+                        count,
+                        &source,
+                        reason,
+                        &mut changes,
+                        &mut HashSet::new(),
+                        0,
+                    )?;
+                    recycle_items.push(json!({"item_id": item_id, "count": count}));
+                }
                 self.save_growth(id, level, exp, tier)?;
             } else {
                 let next = tier + 1;
-                let limit = self
-                    .content
-                    .table("economy", "p_breaklimittable")
-                    .iter()
-                    .find(|r| i(r, "BreakLevel") == next);
+                // Client checks NeedWorldLevel on the current break_level row and caps
+                // breakthrough at the maximum BreakLevel in P_BreakLimitTable.
+                let limits = self.content.table("economy", "p_breaklimittable");
+                let max_tier = limits.iter().map(|r| i(r, "BreakLevel")).max().unwrap_or(0);
+                let limit = limits.iter().find(|r| i(r, "BreakLevel") == tier);
                 let cost = self
                     .content
                     .table("economy", "p_breaktemplatetable")
@@ -175,7 +222,8 @@ impl Game {
                             && i(r, "BreakLevel") == tier
                     });
                 check(
-                    level == cap
+                    next <= max_tier
+                        && level == cap
                         && limit.is_some_and(|l| {
                             i(&self.level().unwrap_or(Value::Null), "world_level_max")
                                 >= i(l, "NeedWorldLevel")
@@ -221,7 +269,11 @@ impl Game {
                 .into_iter()
                 .find(|c| i(c, "inst_id") == id)
                 .context("Character disappeared")?;
-            let mut out = vec![self.r(response, json!({"result":0,"current_data":current}))?];
+            let mut fields = json!({"result":0,"current_data":current});
+            if name == "CS_REQ_CHARACTER_LEVEL_UP" {
+                fields["recycle_items"] = json!(recycle_items);
+            }
+            let mut out = vec![self.r(response, fields)?];
             out.extend(self.batch(changes)?);
             Ok(out)
         });

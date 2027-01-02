@@ -10,6 +10,8 @@ use std::{
 };
 use zeroize::{Zeroize, Zeroizing};
 
+pub mod launcher;
+
 const MAX_PAK: u64 = 2 * 1024 * 1024 * 1024;
 const PROFILE: &str = include_str!("../../../client_bridge/include/bridge/BuildProfile.h");
 pub const TEMPLATE: &str = include_str!("../../../client_bridge/manifests/prologue-1.0.1.1.tsv");

@@ -34,14 +34,83 @@ impl Content {
             .map(|r| i(r, "type"))
             .chain([0, 4, 46])
             .collect::<HashSet<_>>();
-        let mut pending = std::collections::BTreeMap::<i64, usize>::new();
-        for a in self.actions.values() {
-            let kind = i(a, "server_target_type");
-            if !supported.contains(&kind) {
-                *pending.entry(kind).or_default() += 1;
+        let mut required_ids = HashSet::new();
+        let mut failure_ids = HashSet::new();
+        for step in self.steps.values() {
+            for id in rows(step, "actions") {
+                if let Some(id) = id.as_i64() {
+                    required_ids.insert(id);
+                }
+            }
+            for id in rows(step, "fail_action") {
+                if let Some(id) = id.as_i64() {
+                    failure_ids.insert(id);
+                }
             }
         }
-        serde_json::json!({"client_sha256":crate::CLIENT_SHA256,"scope":"source-and-content-audit-not-live-gameplay","http":"hyper","gameplay_ready":false,"task_count":self.tasks.len(),"step_count":self.steps.len(),"action_count":self.actions.len(),"implemented_configured_quest_operations":configured,"special_quest_operations":{"0":"client-reported action","4":"admitted map arrival","46":"admitted story map arrival"},"pending_quest_types":pending.into_iter().map(|(kind,count)|serde_json::json!({"type":kind,"authored_actions":count,"evidence":rows(self.domain("quest_action_rules"),"pending_rules").iter().find(|r|i(r,"type")==kind).cloned().unwrap_or_else(||serde_json::json!({"reason":"No recovered server operation or validated local rule","next_evidence":"Matching official request/state transition or authored subsystem contract"}))})).collect::<Vec<_>>(),"item_count":self.table("catalog","p_itemtable").len(),"gacha_pools":self.gacha.pools.len(),"gacha_rules_sha256":self.gacha.sha256,"loadable_map_count":self.loadable.len(),"case_count":self.table("case_mechanics","p_casetable").len(),"clue_count":self.table("case_mechanics","p_casecluetable").len(),"legacy_template_contracts":{"reads":self.contracts["reads"].as_object().map_or(0,|r|r.len()),"pairs":self.contracts["pairs"].as_object().map_or(0,|r|r.len())}})
+        let mut required = std::collections::BTreeMap::<i64, usize>::new();
+        let mut failure = std::collections::BTreeMap::<i64, usize>::new();
+        let mut unreferenced = std::collections::BTreeMap::<i64, usize>::new();
+        for ((_, id), a) in &self.actions {
+            let kind = i(a, "server_target_type");
+            if supported.contains(&kind) {
+                continue;
+            }
+            let bucket = if required_ids.contains(id) {
+                &mut required
+            } else if failure_ids.contains(id) {
+                &mut failure
+            } else {
+                &mut unreferenced
+            };
+            *bucket.entry(kind).or_default() += 1;
+        }
+        let pending_entries = |map: std::collections::BTreeMap<i64, usize>| {
+            map.into_iter()
+                .map(|(kind, count)| {
+                    serde_json::json!({
+                        "type": kind,
+                        "authored_actions": count,
+                        "evidence": rows(self.domain("quest_action_rules"), "pending_rules")
+                            .iter()
+                            .find(|r| i(r, "type") == kind)
+                            .cloned()
+                            .unwrap_or_else(|| serde_json::json!({
+                                "reason": "No recovered server operation or validated local rule",
+                                "next_evidence": "Matching official request/state transition or authored subsystem contract"
+                            }))
+                    })
+                })
+                .collect::<Vec<_>>()
+        };
+        serde_json::json!({
+            "client_sha256": crate::CLIENT_SHA256,
+            "scope": "source-and-content-audit-not-live-gameplay",
+            "http": "hyper",
+            "gameplay_ready": false,
+            "task_count": self.tasks.len(),
+            "step_count": self.steps.len(),
+            "action_count": self.actions.len(),
+            "implemented_configured_quest_operations": configured,
+            "special_quest_operations": {
+                "0": "client-reported action",
+                "4": "admitted map arrival",
+                "46": "admitted story map arrival"
+            },
+            "pending_quest_types": pending_entries(required),
+            "pending_failure_condition_types": pending_entries(failure),
+            "pending_unreferenced_action_types": pending_entries(unreferenced),
+            "item_count": self.table("catalog", "p_itemtable").len(),
+            "gacha_pools": self.gacha.pools.len(),
+            "gacha_rules_sha256": self.gacha.sha256,
+            "loadable_map_count": self.loadable.len(),
+            "case_count": self.table("case_mechanics", "p_casetable").len(),
+            "clue_count": self.table("case_mechanics", "p_casecluetable").len(),
+            "legacy_template_contracts": {
+                "reads": self.contracts["reads"].as_object().map_or(0, |r| r.len()),
+                "pairs": self.contracts["pairs"].as_object().map_or(0, |r| r.len())
+            }
+        })
     }
     pub fn load(data: &Path, seeds: Arc<ProfileSeeds>) -> Result<Self> {
         let initial: Value =
@@ -96,6 +165,14 @@ impl Content {
             "quest_action_rules",
             "battle_attributes",
             "temporary_characters",
+            "collection",
+            "npc",
+            "follow",
+            "dungeons",
+            "abyss",
+            "wanted",
+            "equipment_modifiers",
+            "lock_picking",
         ] {
             let file = data.join(format!("content/{name}.json"));
             let bytes = std::fs::read(&file)?;

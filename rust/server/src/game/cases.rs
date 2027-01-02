@@ -13,15 +13,43 @@ impl Game {
     pub(super) fn cases(&self, name: &str, r: &Value) -> Result<Option<Vec<Envelope>>> {
         if name == "CS_CASE_DATA" {
             let mut cases = Vec::new();
+            let mut extra = Vec::new();
             for row in query(
                 self.db()?,
                 "SELECT id FROM qy_case WHERE role=?1 AND unlocked=1 ORDER BY id",
                 [self.role()?],
             )? {
                 let id = i(&row, "id");
-                if !self.has_unlock("case_hidden", id)? {
-                    cases.push(self.case_read(id)?.0);
+                if self.has_unlock("case_hidden", id)? {
+                    continue;
                 }
+                let (mut s, unlocked) = self.case_read(id)?;
+                if unlocked {
+                    // Repair or catch up free automatic stages so the board exposes
+                    // the authored clue nodes of the first pending stage.
+                    let before = i(&s, "finished_phase");
+                    let normalized = self.economic_tx(|| {
+                        let mut next = s.clone();
+                        let mut out = Vec::new();
+                        self.case_auto(&mut next, &mut out)?;
+                        if i(&next, "finished_phase") != before {
+                            self.case_save(&next, true)?;
+                            Ok((next, out))
+                        } else {
+                            Ok((s.clone(), out))
+                        }
+                    });
+                    match normalized {
+                        Ok((next, out)) => {
+                            s = next;
+                            extra.extend(out);
+                        }
+                        Err(error) => {
+                            tracing::warn!(event = "CASE_AUTO_ADVANCE_FAILED", case_id = id, %error);
+                        }
+                    }
+                }
+                cases.push(s);
             }
             let mut finished = Vec::new();
             for s in &cases {
@@ -31,10 +59,12 @@ impl Game {
                     finished.push(i(s, "case_id"));
                 }
             }
-            return Ok(Some(vec![self.r(
+            let mut out = vec![self.r(
                 "SC_CASE_DATA",
                 json!({"processing_case":cases,"finished_case":finished}),
-            )?]));
+            )?];
+            out.extend(extra);
+            return Ok(Some(out));
         }
         if !matches!(
             name,
@@ -55,7 +85,7 @@ impl Game {
             if matches!(name,"CS_CASE_CLUE_PUT"|"CS_CASE_CLUE_UNPUT_REQ"|"CS_CASE_CLUE_DEDUCE_REQ"){
                 let ids=if name=="CS_CASE_CLUE_PUT"{rows(r,"clues").iter().map(|r|i(r,"clue_id")).collect()}else if name=="CS_CASE_CLUE_UNPUT_REQ"{vec![i(r,"clue_id")]}else{numbers(r,"clue_ids")};let id=self.clue_case(&ids)?;let mut s=self.case_read(id)?.0;let mut clues=rows(&s,"clue_status").to_vec();let mut changed=Vec::new();
                 for (index,&clue) in ids.iter().enumerate(){let at=clues.iter().position(|r|i(r,"clue_id")==clue);self.case_error(at.is_some(),"CLUE_NOT_EXIST")?;let at=at.unwrap();
-                    if name=="CS_CASE_CLUE_PUT"{let node=i(&rows(r,"clues")[index],"node_id");let definition=self.content.row("case_mechanics","p_casecluetable",clue).unwrap();check((0..=i64::from(u32::MAX)).contains(&node)&&(node!=0||i(definition,"CluePutType")==2)&&(node==0||self.clue_nodes(&s,clue)?.contains(&node)),"Clue node invalid")?;
+                    if name=="CS_CASE_CLUE_PUT"{let requested=i(&rows(r,"clues")[index],"node_id");let definition=self.content.row("case_mechanics","p_casecluetable",clue).unwrap();let auto_put=i(definition,"CluePutType")==2;let node=if requested==0&&!auto_put{self.clue_node(&s,clue)?}else{requested};check((0..=i64::from(u32::MAX)).contains(&node)&&(node!=0||auto_put)&&(node==0||self.clue_nodes(&s,clue)?.contains(&node)),"Clue node invalid")?;
                         if clues[at]["on_slot"]==true{self.case_error(i(&clues[at],"node_id")==node,"CLUE_ALREADY_PUT")?;}else{self.case_error(node==0||!clues.iter().any(|c|i(c,"clue_id")!=clue&&c["on_slot"]==true&&i(c,"node_id")==node),"CLUE_NODE_CONFLICT")?;let path=self.case_path(id,i(&s,"finished_phase"))?;let checkpoint=numbers(self.case_definition(id)?,"SaveStage").iter().any(|stage|path.contains(stage));clues[at]["on_slot"]=json!(true);clues[at]["node_id"]=json!(node);clues[at]["deduced"]=json!(i(self.case_definition(id)?,"MultiEnding")!=1||!checkpoint);}changed.push(clues[at].clone());
                     }else{self.case_error(clues[at]["on_slot"]==true,"CLUE_NOT_PUT")?;if name=="CS_CASE_CLUE_UNPUT_REQ"{self.case_error(clues[at]["deduced"]!=true,"CLUE_CANNOT_UNPUT")?;clues[at]["on_slot"]=json!(false);clues[at]["node_id"]=json!(0);}else{clues[at]["deduced"]=json!(true);}}
                 }
@@ -267,7 +297,7 @@ impl Game {
             && !self.has_unlock("case_hidden", id)?)
     }
     pub(super) fn case_unlock(&self, id: i64) -> Result<Vec<Envelope>> {
-        let (s, unlocked) = self.case_read(id)?;
+        let (mut s, unlocked) = self.case_read(id)?;
         if unlocked && !self.has_unlock("case_hidden", id)? {
             return Ok(vec![]);
         }
@@ -275,8 +305,19 @@ impl Game {
             "DELETE FROM qy_unlock WHERE role=?1 AND kind='case_hidden' AND id=?2",
             params![self.role()?, id],
         )?;
+        // Complete stages that require no clues before reporting the case so
+        // the client's clue board starts from the real pending stage.
+        let before = i(&s, "finished_phase");
+        let mut out = Vec::new();
+        self.case_auto(&mut s, &mut out)?;
+        let advanced = i(&s, "finished_phase") != before;
         self.case_save(&s, true)?;
-        Ok(vec![self.r("SC_CASE_RECEIVE_NTF",json!({"case_id":id,"clue_status":s["clue_status"],"evidence_ids":rows(&s,"evidence_status").iter().map(|e|i(e,"evidence_id")).collect::<Vec<_>>()}))?])
+        let mut result = vec![self.r("SC_CASE_RECEIVE_NTF",json!({"case_id":id,"clue_status":s["clue_status"],"evidence_ids":rows(&s,"evidence_status").iter().map(|e|i(e,"evidence_id")).collect::<Vec<_>>()}))?];
+        result.extend(out);
+        if advanced || i(&s, "finished_phase") != 0 {
+            result.push(self.case_updated(&s)?);
+        }
+        Ok(result)
     }
     pub(super) fn case_grant_evidence(&self, id: i64) -> Result<Vec<Envelope>> {
         let d = self
@@ -316,6 +357,21 @@ impl Game {
         Ok(rows(&self.case_read(i(d, "CaseID"))?.0, "clue_status")
             .iter()
             .any(|r| i(r, "clue_id") == id))
+    }
+    // A quest step can wait for the player to decrypt an evidence item. The
+    // flag only becomes true when the client reported
+    // `CS_CASE_EVIDENCE_DECRYPTED` and the server accepted that report.
+    pub(super) fn case_evidence_decrypted(&self, id: i64) -> Result<bool> {
+        let Some(d) = self
+            .content
+            .row("case_mechanics", "p_caseevidencetable", id)
+        else {
+            return Err(RuleViolation("Authored evidence unavailable".into()).into());
+        };
+        let (state, _) = self.case_read(i(d, "CaseID"))?;
+        Ok(rows(&state, "evidence_status")
+            .iter()
+            .any(|r| i(r, "evidence_id") == id && flag(r, "decrypted")))
     }
     pub(super) fn case_grant_clue(&self, id: i64) -> Result<Vec<Envelope>> {
         let d = self
@@ -503,6 +559,41 @@ impl Game {
         let id = *cases.iter().next().unwrap();
         self.case_error(self.case_unlocked(id)?, "NOT_EXIST")?;
         Ok(id)
+    }
+    fn clue_node(&self, s: &Value, clue: i64) -> Result<i64> {
+        let next = self.case_next(s)?;
+        let client: HashSet<_> = self
+            .content
+            .table("case_mechanics", "c_casestagetable")
+            .iter()
+            .filter(|r| next.contains(&i(r, "ServerStageID")))
+            .map(|r| i(r, "ID"))
+            .collect();
+        let placement = self
+            .content
+            .table("case_mechanics", "c_casestageclueplacement")
+            .iter()
+            .filter(|r| {
+                i(r, "CaseID") == i(s, "case_id")
+                    && i(r, "ClueID") == clue
+                    && client.contains(&i(r, "StageID"))
+                    && i(r, "NodeID") > 0
+            })
+            .min_by_key(|r| i(r, "Order"));
+        if let Some(row) = placement {
+            return Ok(i(row, "NodeID"));
+        }
+        check(
+            self.content
+                .row("case_mechanics", "p_casecluetable", clue)
+                .is_some_and(|d| i(d, "CluePutType") != 2),
+            "Clue node invalid",
+        )?;
+        let node = self
+            .content
+            .row("case_mechanics", "c_caseclueuitable", clue)
+            .and_then(|ui| numbers(ui, "NodeID").first().copied());
+        node.ok_or_else(|| RuleViolation("Clue node unavailable".into()).into())
     }
     fn clue_nodes(&self, s: &Value, clue: i64) -> Result<HashSet<i64>> {
         let next = self.case_next(s)?;

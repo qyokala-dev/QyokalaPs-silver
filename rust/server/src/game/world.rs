@@ -38,15 +38,6 @@ impl Game {
                 .into_iter()
                 .filter(|e| i(e, "owner_uid") == id)
                 .collect::<Vec<_>>();
-            ensure!(
-                equipment.iter().all(|e| rows(e, "refine_level_array")
-                    .iter()
-                    .all(|n| n.as_i64() == Some(0))
-                    && rows(&e["enchant_data"], "slots")
-                        .iter()
-                        .all(|s| i(s, "id") == 0)),
-                "Equipment refine/enchant attributes unavailable"
-            );
             let motives = self.instances(false)?;
             let motive = motives
                 .iter()
@@ -74,16 +65,140 @@ impl Game {
                 None
             };
             let traits = self.trait_attributes(c)?;
+            let modifiers = self.equipment_modifier_rows(&equipment)?;
             let attributes = self.content.attributes.build(
                 (i(c, "character_id"), i(c, "level"), i(c, "break_level")),
                 &equipment.iter().map(|e| i(e, "tid")).collect::<Vec<_>>(),
                 motive.map_or(0, |m| i(m, "motive_id")),
-                &traits,
+                &merge_attribute_rows(&traits, &modifiers)?,
                 motive_attributes,
             )?;
             output.push(json!({"inst_id":id,"attrib_data":attributes}));
         }
         Ok(output)
+    }
+    /// Folds authored sub-attribute refine levels and main-equipment enchant
+    /// slots into attribute delta rows (1e-4 wire units) following
+    /// `EquipmentData:_UpdateSubAttributeValue` and `FillAttributeValueToMap`.
+    pub(super) fn equipment_modifier_rows(&self, equipment: &[Value]) -> Result<Vec<Value>> {
+        let document = self.content.domain("equipment_modifiers");
+        let mut totals = std::collections::BTreeMap::<i64, [i64; 3]>::new();
+        let accumulate = |rows: &mut std::collections::BTreeMap<i64, [i64; 3]>,
+                          attr: &Value,
+                          delta: i64|
+         -> Result<()> {
+            let field = match attr["kind"].as_str() {
+                Some("base") => 0,
+                Some("add") => 1,
+                Some("multi") => 2,
+                _ => anyhow::bail!("Unknown equipment modifier kind"),
+            };
+            let entry = rows.entry(i(attr, "attrib_type")).or_default();
+            entry[field] = entry[field]
+                .checked_add(delta)
+                .context("Equipment modifier overflow")?;
+            Ok(())
+        };
+        for e in equipment {
+            let tid = i(e, "tid");
+            let Some(definition) = document["equipment"].get(tid.to_string()) else {
+                continue;
+            };
+            let refine_levels: Vec<i64> = rows(e, "refine_level_array")
+                .iter()
+                .map(|n| n.as_i64().context("Stored refine level invalid"))
+                .collect::<Result<_>>()?;
+            ensure!(
+                refine_levels.iter().all(|n| (0..=5).contains(n)),
+                "Stored refine level outside authored range"
+            );
+            let slots = rows(&e["enchant_data"], "slots");
+            ensure!(
+                slots.len() <= 4
+                    && slots
+                        .iter()
+                        .all(|s| s["id"].as_i64().is_some() && s["level"].as_i64().is_some()),
+                "Stored enchant slots invalid"
+            );
+            for (index, attr) in rows(definition, "sub").iter().enumerate() {
+                let level = refine_levels.get(index).copied().unwrap_or(0);
+                let refine_id = i(attr, "refine");
+                if level == 0 || refine_id == 0 {
+                    continue;
+                }
+                let curve = document["refine"]
+                    .get(refine_id.to_string())
+                    .context("Refine curve missing")?;
+                let scale = curve
+                    .get(usize::try_from(level)?)
+                    .and_then(Value::as_i64)
+                    .context("Refine curve level missing")?;
+                let raw = i(attr, "raw");
+                let percentage = attr["percentage"]
+                    .as_bool()
+                    .context("Modifier flag missing")?;
+                let old = if percentage {
+                    raw
+                } else {
+                    raw.checked_mul(10_000).context("Refine value overflow")?
+                };
+                let new = if percentage {
+                    raw.checked_mul(scale)
+                        .context("Refine value overflow")?
+                        .div_euclid(10_000)
+                } else {
+                    raw.checked_mul(scale).context("Refine value overflow")?
+                };
+                let delta = new.checked_sub(old).context("Refine delta overflow")?;
+                if delta != 0 {
+                    accumulate(&mut totals, attr, delta)?;
+                }
+            }
+            for slot in slots {
+                let id = i(slot, "id");
+                if id == 0 {
+                    continue;
+                }
+                let level = i(slot, "level");
+                ensure!(
+                    (0..=255).contains(&level),
+                    "Stored enchant level outside authored range"
+                );
+                let enchant = document["enchants"]
+                    .get(id.to_string())
+                    .context("Stored enchant unavailable")?;
+                let upgrade = i(enchant, "upgrade");
+                let factor = document["enchant_levels"]
+                    .get(upgrade.to_string())
+                    .and_then(|factors| factors.get(usize::try_from(level).ok()?))
+                    .and_then(Value::as_i64)
+                    .unwrap_or(10000);
+                for attr in rows(enchant, "attrs") {
+                    let raw = i(attr, "raw");
+                    let mut value = raw
+                        .checked_mul(factor)
+                        .context("Enchant value overflow")?
+                        .div_euclid(10_000);
+                    if !attr["percentage"]
+                        .as_bool()
+                        .context("Modifier flag missing")?
+                    {
+                        value = value
+                            .checked_mul(10_000)
+                            .context("Enchant value overflow")?;
+                    }
+                    if value != 0 {
+                        accumulate(&mut totals, attr, value)?;
+                    }
+                }
+            }
+        }
+        Ok(totals
+            .into_iter()
+            .map(|(id, [base, add, multi])| {
+                json!({"attrib_type":id,"total_base":base,"total_add":add,"total_multi":multi})
+            })
+            .collect())
     }
     pub(super) fn level(&self) -> Result<Value> {
         let r = query(
@@ -321,4 +436,27 @@ impl Game {
         };
         Ok(Some(output))
     }
+}
+
+fn merge_attribute_rows(first: &[Value], second: &[Value]) -> Result<Vec<Value>> {
+    let mut totals = std::collections::BTreeMap::<i64, [i64; 3]>::new();
+    for part in [first, second] {
+        for row in part {
+            let entry = totals.entry(i(row, "attrib_type")).or_default();
+            for (index, key) in ["total_base", "total_add", "total_multi"]
+                .iter()
+                .enumerate()
+            {
+                entry[index] = entry[index]
+                    .checked_add(i(row, key))
+                    .context("Attribute modifier overflow")?;
+            }
+        }
+    }
+    Ok(totals
+        .into_iter()
+        .map(|(id, [base, add, multi])| {
+            json!({"attrib_type":id,"total_base":base,"total_add":add,"total_multi":multi})
+        })
+        .collect())
 }

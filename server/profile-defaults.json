@@ -1,6 +1,32 @@
 {
   "client_sha256": "a100d60c3fd46452060778bcb6931c290382a3a83080717ee4e717eebcda0b45",
-  "play": { "map_id": 205001001001, "task_type": 1, "task_id": 10001, "completed_tasks": [] },
-  "skip": { "map_id": 100001001001, "task_type": 1, "task_id": 11002, "completed_tasks": [10001, 11000, 11001] },
-  "provenance": "Local starting-profile policy for reference build 1.0.1.1. Maps and quest IDs are validated against build_profile.json and content/catalog.json. The skip path follows the previously tested city-free profile. Completing these checkpoint quests does not grant their rewards. It does not complete later stories or unlock every item."
+  "play": {
+    "map_id": 205001001001,
+    "task_type": 1,
+    "task_id": 10001,
+    "completed_tasks": []
+  },
+  "skip": {
+    "map_id": 100001001001,
+    "task_type": 1,
+    "task_id": 11002,
+    "completed_tasks": [
+      10001,
+      11000,
+      11001
+    ],
+    "spawn": {
+      "map_id": 100001001001,
+      "x": 142779,
+      "y": 34292,
+      "z": 32124,
+      "savepoint_id": 12020006,
+      "source": "p_functionalnpctable_main savepoint 12020006 (MapID 100001001001); nearest authored main-map savepoint to the first city objective 150193,50491,32118 (about 178 m, quest radius 130 m)"
+    },
+    "followup_tasks": [
+      91001,
+      91003
+    ]
+  },
+  "provenance": "Local starting-profile policy for reference build 1.0.1.1. Maps and quest IDs are validated against build_profile.json and content/catalog.json. The skip path follows the previously tested city-free profile. Completed checkpoint tasks are finished without running their steps, but their task rewards (p_droptable_system fixed drops: currency, team exp, materials) and any AddCharacter item granted by a skipped grant step are still applied at seed time. It does not complete later stories or unlock every item. Skip profiles receive the authored main-city savepoint 12020006 position because the raw map default (10500,70990,36946) lies outside the playable boundary and about 1.4 km from the first skip objective. Skip profiles also start followup_tasks 91001 and 91003: they are parallel next_tasks of the completed checkpoint task 11001, and main task 11002 steps 11002009 and 11002038 wait for them through server operation 20 (wait_finished_subquest). Without them the story stops after the 11002009 dialogue. The remaining 11001 successors (41014 city tutorial, 99972 and 111002 hidden helpers) are not waited on and stay unstarted for Skip."
 }

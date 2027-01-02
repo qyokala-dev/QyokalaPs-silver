@@ -1,6 +1,6 @@
 {
   "client_sha256": "a100d60c3fd46452060778bcb6931c290382a3a83080717ee4e717eebcda0b45",
-  "systems_sha256": "e171bdf151d61fed069a55d473447c2b401fb8b953ef197e670f54e084893484",
+  "systems_sha256": "eb522edb608cdb0bc154ec6d39d8bb650d33f86ad6f709a1b53428bd19462584",
   "enum_source_sha256": "a35f154e20183c6241b94548863ef129ea00ac84ede383c1da917a2ada3567a7",
   "sources": [
     {
@@ -117,11 +117,24 @@
       "table": "p_serverglobalconfig",
       "rows": 5,
       "source_json_sha256": "2e1c13939459e60fdf0e48841521d4e44846be9b4a4fce07f32901633c233190"
+    },
+    {
+      "table": "p_globaleventfinish_unlock",
+      "rows": 425,
+      "source_json_sha256": "749ec15b3f61d324979dd99864a304e3238006f354aa45ab2a193b9e0f500bcb"
     }
   ],
   "limitations": [
     "P_GachaTable contains a placeholder row without drop IDs or rarity rate.",
     "Server S_DropGroupTable payload is empty.",
     "No gacha rates or reward probabilities have been guessed."
+  ],
+  "supplementary_sources": [
+    {
+      "table": "p_shopbufftable",
+      "rows": 15,
+      "source": "SilverPalace_Data 1.0.1.0 BinData/p_shopbufftable.json",
+      "raw_sha256": "893d0be3556c6779308927fdefa4f21458e8ddb763863fc496fdaad75a60a0f9"
+    }
   ]
 }

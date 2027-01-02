@@ -39,6 +39,24 @@ definition. Fixed attributes are filled by the client's existing routine.
 The accompanying manifest records content and reference hashes. Game scripts,
 archives and official account data are excluded from this repository.
 
+Every authored world source is now covered. The sources are the
+`SystemType = 12` (AreaControl) rows of `P_TaskPersistentTable_QuestMain`:
+the row id is the `team_src.src`, the row `TaskType` is `team_src.src_ext`,
+the row `MapID` is the world id and the row `ObjectParam` is the team index.
+The inclusive quest interval is the task's authored step slice from
+`StepID_Start` to `StepID_End`, and a row with `RemoveByLA` may hand over one
+step after its end. The generated content reproduces the two sources that were
+shipped before exactly, so the rule is anchored to the authored tables.
+
+A team member without a prepared profile gets its attributes computed at
+runtime from the authored tables: the training group of the template provides
+the level, the temporary equipment tables provide the equipment ids, the
+temporary motive table provides the motive with its level and refine, and the
+active talent nodes of the training group provide the talent attributes with
+the client attribute enumeration. The character attribute library contributes
+the level and break profile, the motive and the equipment profiles contribute
+their attributes, and the maximum health follows the maximum health entry.
+
 On December 14, 2026, private PID 13108 received the two character records and
 successful team-13 response from C#. Both portraits appeared in the Airship
 map and the previous `System error: 1108` did not recur. This verifies that

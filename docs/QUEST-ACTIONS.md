@@ -9,7 +9,7 @@ Backend tests do not establish gameplay. Runtime checks use isolated save copies
 ## Implemented action rules
 
 `quest_action_rules.json` binds the following local implementation names to
-the matching client build. Its manifest records source hashes. These twenty-four
+the matching client build. Its manifest records source hashes. These thirty-one
 mappings are **derived from authored client tables**, rather than captured
 official server code or confirmed gameplay. `runtime_verified` remains false
 and the coverage audit reports them separately.
@@ -30,12 +30,33 @@ and the coverage audit reports them separately.
 | 34 | Advance the eligible task stage | All 60 parameter pairs refer to authored Task stages; no stage skipping. |
 | 35 | Hide the referenced case | Retains owned state and suppresses duplicate native hide notifications. |
 | 36 | Wait for actual stage completion | Includes retained ending paths after checkpoint traceback. |
+| 9 | Grant the authored case evidence | The paired legacy actions of task 300301 follow the native case-evidence protocol (`SC_CASE_NEW_EVIDENCE_NTF` plus `CS_CASE_EVIDENCE_DECRYPTED`). The only authored parameter is the legacy evidence `10001` (written `10001.0`), which this build's `p_caseevidencetable` does not contain, so the grant stays pending instead of inventing an unlock. |
+| 10 | Wait for the decrypted case evidence | Requires the persisted `decrypted` flag that only the accepted `CS_CASE_EVIDENCE_DECRYPTED` report sets; the legacy evidence row is absent, so the wait stays pending. |
+| 23 | Wait for the authored world context | The parameter is a world identity (100 main city, 212/234/262/277/401/402 parallel or story worlds). The client compares the current world through the `c_worlddata` `BelongWorldID` grouping (`SM_Common_WorldRegion:GetWorldBelong`), so the local wait compares the same normalized identity instead of the authored map column. |
 
 Existing type 4 map arrivals and type 46 authorized map travel retain their
 separate validated handlers. Type 0 remains the validated client-report path.
 Automatic server actions run only in the matching world. Interactive actions
 need a valid report for the current quest step. Authored default client action
 types 0 and 2 can be evaluated without a client signal.
+
+## Step failure and rollback
+
+A step may declare failure conditions next to its normal actions
+(`fail_action`). The client creates them together with the step and reports
+one of them through the ordinary action report, so a reported failure now
+returns the step to its authored `rollback_step_when_fail`. The rolled-back
+range loses its recorded progress, so the restored step can be played again,
+and the client receives the failure progress notification.
+
+The server-side world-context condition is evaluated on its own: a step of a
+parallel or story world that declares a type-23 failure condition fails once
+the player is back in the world that condition names. The comparison uses the
+same `BelongWorldID` grouping as the client, so a world that belongs to the
+main city counts as the main city. The 33 authored rows whose second
+parameter selects an unrecovered mode are left unevaluated, and a failure
+condition without an authored rollback step keeps the step pending instead of
+inventing a destination.
 
 The pump is bounded to 64 passes, 2,048 active rows per pass, and bounded item
 lists. It runs after handled requests in an entered map; it does not fast-forward
@@ -91,8 +112,8 @@ system/mono tables. The other **126 of 128** distinct quest reward references
 now have grant handlers for every defined component; real capacity and
 ownership checks can still leave a particular grant pending.
 
-Ten server action types remain unimplemented:
-`9, 10, 23, 27, 28, 33, 43, 51, 52, 54`.
+Three server action types remain unimplemented:
+`28, 33, 43`.
 Their numeric parameters exist, but the original server enum/behavior does
 not. Implementing them as unconditional success would skip authored systems
 and is not official parity. The shortest next verification is the user's

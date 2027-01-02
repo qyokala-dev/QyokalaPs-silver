@@ -1,6 +1,6 @@
 {
   "client_sha256": "a100d60c3fd46452060778bcb6931c290382a3a83080717ee4e717eebcda0b45",
-  "provenance": "Latest mounted numeric P_Affinity tables and recovered AffinityCommConfType symbols. No dialogue, private keys, archives or user progress.",
+  "provenance": "Latest mounted numeric P_Affinity tables and recovered AffinityCommConfType symbols. No dialogue, private keys, archives or user progress. Added p_affinityevent, c_affinityevent, c_affinitymemoir and c_affinityassistantpos from SilverPalace_Data/BinData for memoir event rules, text-config validation, photo ownership and assistant positions. p_affinityinteractionreward carries the couple-action photo mapping and the date-task appointments, c_affinityanimation the couple actions, c_affinityinvitelocation the invite places, and p_affinitycharactertask the character-task mapping.",
   "characters": [
     1004,
     1003,
@@ -4288,6 +4288,2240 @@
           "1=15000"
         ],
         "Stage": 3
+      }
+    ],
+    "p_affinityevent": [
+      {
+        "ID": 1,
+        "Event": 1,
+        "Target": 2,
+        "AffinityValue": 0,
+        "LimitType": 2,
+        "LimitValue": 3,
+        "IsRecord": 0
+      },
+      {
+        "ID": 2,
+        "Event": 2,
+        "Target": 2,
+        "AffinityValue": 2,
+        "LimitType": 2,
+        "LimitValue": 3,
+        "IsRecord": 0
+      },
+      {
+        "ID": 3,
+        "Event": 3,
+        "Target": 2,
+        "AffinityValue": 0,
+        "LimitType": 2,
+        "LimitValue": 3,
+        "IsRecord": 0
+      },
+      {
+        "ID": 4,
+        "Event": 4,
+        "Target": 2,
+        "AffinityValue": 0,
+        "LimitType": 2,
+        "LimitValue": 3,
+        "IsRecord": 0
+      },
+      {
+        "ID": 5,
+        "Event": 5,
+        "Target": 1,
+        "AffinityValue": 20,
+        "LimitType": 2,
+        "LimitValue": 1,
+        "IsRecord": 0
+      },
+      {
+        "ID": 6,
+        "Event": 6,
+        "Target": 2,
+        "AffinityValue": 0,
+        "LimitType": 2,
+        "LimitValue": 1,
+        "IsRecord": 0
+      },
+      {
+        "ID": 7,
+        "Event": 7,
+        "Target": 2,
+        "AffinityValue": 5,
+        "LimitType": 1,
+        "LimitValue": 0,
+        "IsRecord": 0
+      },
+      {
+        "ID": 8,
+        "Event": 8,
+        "Target": 1,
+        "AffinityValue": 20,
+        "LimitType": 2,
+        "LimitValue": 2,
+        "IsRecord": 0
+      },
+      {
+        "ID": 9,
+        "Event": 9,
+        "Target": 1,
+        "AffinityValue": 0,
+        "LimitType": 1,
+        "LimitValue": 0,
+        "IsRecord": 0
+      },
+      {
+        "ID": 10,
+        "Event": 10,
+        "Target": 1,
+        "AffinityValue": 0,
+        "LimitType": 1,
+        "LimitValue": 0,
+        "IsRecord": 0
+      },
+      {
+        "ID": 11,
+        "Event": 11,
+        "Target": 1,
+        "AffinityValue": 0,
+        "LimitType": 3,
+        "LimitValue": 1,
+        "IsRecord": 0
+      },
+      {
+        "ID": 12,
+        "Event": 12,
+        "Target": 1,
+        "AffinityValue": 0,
+        "LimitType": 1,
+        "LimitValue": 0,
+        "IsRecord": 0
+      },
+      {
+        "ID": 13,
+        "Event": 13,
+        "Target": 1,
+        "AffinityValue": 0,
+        "LimitType": 3,
+        "LimitValue": 1,
+        "IsRecord": 0
+      },
+      {
+        "ID": 14,
+        "Event": 14,
+        "Target": 1,
+        "AffinityValue": 0,
+        "LimitType": 1,
+        "LimitValue": 0,
+        "IsRecord": 0
+      },
+      {
+        "ID": 15,
+        "Event": 15,
+        "Target": 1,
+        "AffinityValue": 50,
+        "LimitType": 2,
+        "LimitValue": 5,
+        "IsRecord": 1
+      },
+      {
+        "ID": 16,
+        "Event": 16,
+        "Target": 1,
+        "AffinityValue": 5,
+        "LimitType": 1,
+        "LimitValue": 0,
+        "IsRecord": 0
+      },
+      {
+        "ID": 17,
+        "Event": 17,
+        "Target": 1,
+        "AffinityValue": 10,
+        "LimitType": 2,
+        "LimitValue": 1,
+        "IsRecord": 1
+      },
+      {
+        "ID": 18,
+        "Event": 18,
+        "Target": 2,
+        "AffinityValue": 5,
+        "LimitType": 2,
+        "LimitValue": 3,
+        "IsRecord": 0,
+        "IntArgs": [
+          11,
+          12,
+          13,
+          14
+        ]
+      },
+      {
+        "ID": 19,
+        "Event": 19,
+        "Target": 2,
+        "AffinityValue": 5,
+        "LimitType": 2,
+        "LimitValue": 1,
+        "IsRecord": 1,
+        "IntArgs": [
+          202015,
+          202025
+        ]
+      },
+      {
+        "ID": 20,
+        "Event": 20,
+        "Target": 1,
+        "AffinityValue": 0,
+        "LimitType": 1,
+        "LimitValue": 0,
+        "IsRecord": 1
+      },
+      {
+        "ID": 21,
+        "Event": 21,
+        "Target": 1,
+        "AffinityValue": 0,
+        "LimitType": 1,
+        "LimitValue": 0,
+        "IsRecord": 1
+      },
+      {
+        "ID": 22,
+        "Event": 22,
+        "Target": 1,
+        "AffinityValue": 0,
+        "LimitType": 1,
+        "LimitValue": 0,
+        "IsRecord": 1
+      },
+      {
+        "ID": 23,
+        "Event": 23,
+        "Target": 1,
+        "AffinityValue": 0,
+        "LimitType": 1,
+        "LimitValue": 0,
+        "IsRecord": 1,
+        "RecordArgs": [
+          100,
+          300,
+          500
+        ]
+      },
+      {
+        "ID": 24,
+        "Event": 24,
+        "Target": 1,
+        "AffinityValue": 0,
+        "LimitType": 1,
+        "LimitValue": 0,
+        "IsRecord": 1
+      },
+      {
+        "ID": 25,
+        "Event": 25,
+        "Target": 1,
+        "AffinityValue": 0,
+        "LimitType": 1,
+        "LimitValue": 0,
+        "IsRecord": 1,
+        "RecordArgs": [
+          100403
+        ]
+      },
+      {
+        "ID": 26,
+        "Event": 26,
+        "Target": 1,
+        "AffinityValue": 0,
+        "LimitType": 1,
+        "LimitValue": 0,
+        "IsRecord": 1,
+        "IntArgs": [
+          70108,
+          21137,
+          31011,
+          21001,
+          21125,
+          21122,
+          11031
+        ]
+      },
+      {
+        "ID": 27,
+        "Event": 27,
+        "Target": 1,
+        "AffinityValue": 0,
+        "LimitType": 1,
+        "LimitValue": 0,
+        "IsRecord": 1
+      }
+    ],
+    "c_affinityevent": [
+      {
+        "ID": 11100301,
+        "CharacterID": 1003,
+        "Event": 20,
+        "Titles": "1958100001",
+        "Contents": "1958100306"
+      },
+      {
+        "ID": 11100302,
+        "CharacterID": 1003,
+        "Event": 21,
+        "Titles": "2=1958100002#3=1958100003",
+        "Contents": "2=1958100307#3=1958100308"
+      },
+      {
+        "ID": 11100303,
+        "CharacterID": 1003,
+        "Event": 22,
+        "Titles": "1958100004",
+        "Contents": "1958100309"
+      },
+      {
+        "ID": 11100304,
+        "CharacterID": 1003,
+        "Event": 23,
+        "Titles": "100=1958100005#300=1958100006#500=1958100007",
+        "Contents": "100=1958100310#300=1958100311#500=1958100312"
+      },
+      {
+        "ID": 11100305,
+        "CharacterID": 1003,
+        "Event": 26,
+        "Titles": "1958100302",
+        "Contents": "1958100314"
+      },
+      {
+        "ID": 11100306,
+        "CharacterID": 1003,
+        "Event": 15,
+        "Titles": "1958100303",
+        "Contents": "1958100315"
+      },
+      {
+        "ID": 11100307,
+        "CharacterID": 1003,
+        "Event": 17,
+        "Titles": "1958100304",
+        "Contents": "1958100316"
+      },
+      {
+        "ID": 11100308,
+        "CharacterID": 1003,
+        "Event": 27,
+        "Titles": "1958100305",
+        "Contents": "1958100317"
+      },
+      {
+        "ID": 11100401,
+        "CharacterID": 1004,
+        "Event": 20,
+        "Titles": "1958100001",
+        "Contents": "1958100408"
+      },
+      {
+        "ID": 11100402,
+        "CharacterID": 1004,
+        "Event": 21,
+        "Titles": "2=1958100002#3=1958100003",
+        "Contents": "2=1958100409#3=1958100410"
+      },
+      {
+        "ID": 11100403,
+        "CharacterID": 1004,
+        "Event": 22,
+        "Titles": "1958100004",
+        "Contents": "1958100411"
+      },
+      {
+        "ID": 11100404,
+        "CharacterID": 1004,
+        "Event": 23,
+        "Titles": "100=1958100005#300=1958100006#500=1958100007",
+        "Contents": "100=1958100412#300=1958100413#500=1958100414"
+      },
+      {
+        "ID": 11100405,
+        "CharacterID": 1004,
+        "Event": 24,
+        "Titles": "111001=1958100401#111003=1958100402#111004=1958100403",
+        "Contents": "111001=1958100415#111003=1958100416#111004=1958100417"
+      },
+      {
+        "ID": 11100406,
+        "CharacterID": 1004,
+        "Event": 25,
+        "Titles": "1958100404",
+        "Contents": "1958100418"
+      },
+      {
+        "ID": 11100407,
+        "CharacterID": 1004,
+        "Event": 15,
+        "Titles": "1958100405",
+        "Contents": "1958100419"
+      },
+      {
+        "ID": 11100408,
+        "CharacterID": 1004,
+        "Event": 17,
+        "Titles": "1958100406",
+        "Contents": "1958100420"
+      },
+      {
+        "ID": 11100409,
+        "CharacterID": 1004,
+        "Event": 27,
+        "Titles": "1958100407",
+        "Contents": "1958100421"
+      },
+      {
+        "ID": 11100501,
+        "CharacterID": 1005,
+        "Event": 20,
+        "Titles": "1958100001",
+        "Contents": "1958100504"
+      },
+      {
+        "ID": 11100502,
+        "CharacterID": 1005,
+        "Event": 21,
+        "Titles": "2=1958100002#3=1958100003",
+        "Contents": "2=1958100505#3=1958100506"
+      },
+      {
+        "ID": 11100503,
+        "CharacterID": 1005,
+        "Event": 22,
+        "Titles": "1958100004",
+        "Contents": "1958100507"
+      },
+      {
+        "ID": 11100504,
+        "CharacterID": 1005,
+        "Event": 23,
+        "Titles": "100=1958100005#300=1958100006#500=1958100007",
+        "Contents": "100=1958100508#300=1958100509#500=1958100510"
+      },
+      {
+        "ID": 11100505,
+        "CharacterID": 1005,
+        "Event": 15,
+        "Titles": "1958100501",
+        "Contents": "1958100511"
+      },
+      {
+        "ID": 11100506,
+        "CharacterID": 1005,
+        "Event": 17,
+        "Titles": "1958100502",
+        "Contents": "1958100512"
+      },
+      {
+        "ID": 11100507,
+        "CharacterID": 1005,
+        "Event": 27,
+        "Titles": "1958100503",
+        "Contents": "1958100513"
+      },
+      {
+        "ID": 11100601,
+        "CharacterID": 1006,
+        "Event": 20,
+        "Titles": "1958100001",
+        "Contents": "1958100605"
+      },
+      {
+        "ID": 11100602,
+        "CharacterID": 1006,
+        "Event": 21,
+        "Titles": "2=1958100002#3=1958100003",
+        "Contents": "2=1958100606#3=1958100607"
+      },
+      {
+        "ID": 11100603,
+        "CharacterID": 1006,
+        "Event": 22,
+        "Titles": "1958100004",
+        "Contents": "1958100608"
+      },
+      {
+        "ID": 11100604,
+        "CharacterID": 1006,
+        "Event": 23,
+        "Titles": "100=1958100005#300=1958100006#500=1958100007",
+        "Contents": "100=1958100609#300=1958100610#500=1958100611"
+      },
+      {
+        "ID": 11100605,
+        "CharacterID": 1006,
+        "Event": 26,
+        "Titles": "1958100601",
+        "Contents": "1958100612"
+      },
+      {
+        "ID": 11100606,
+        "CharacterID": 1006,
+        "Event": 15,
+        "Titles": "1958100602",
+        "Contents": "1958100613"
+      },
+      {
+        "ID": 11100607,
+        "CharacterID": 1006,
+        "Event": 17,
+        "Titles": "1958100603",
+        "Contents": "1958100614"
+      },
+      {
+        "ID": 11100608,
+        "CharacterID": 1006,
+        "Event": 27,
+        "Titles": "1958100604",
+        "Contents": "1958100615"
+      },
+      {
+        "ID": 11100701,
+        "CharacterID": 1007,
+        "Event": 20,
+        "Titles": "1958100001",
+        "Contents": "1958100704"
+      },
+      {
+        "ID": 11100702,
+        "CharacterID": 1007,
+        "Event": 21,
+        "Titles": "2=1958100002#3=1958100003",
+        "Contents": "2=1958100705#3=1958100706"
+      },
+      {
+        "ID": 11100703,
+        "CharacterID": 1007,
+        "Event": 22,
+        "Titles": "1958100004",
+        "Contents": "1958100707"
+      },
+      {
+        "ID": 11100704,
+        "CharacterID": 1007,
+        "Event": 23,
+        "Titles": "100=1958100005#300=1958100006#500=1958100007",
+        "Contents": "100=1958100708#300=1958100709#500=1958100710"
+      },
+      {
+        "ID": 11100705,
+        "CharacterID": 1007,
+        "Event": 15,
+        "Titles": "1958100701",
+        "Contents": "1958100711"
+      },
+      {
+        "ID": 11100706,
+        "CharacterID": 1007,
+        "Event": 17,
+        "Titles": "1958100702",
+        "Contents": "1958100712"
+      },
+      {
+        "ID": 11100707,
+        "CharacterID": 1007,
+        "Event": 27,
+        "Titles": "1958100703",
+        "Contents": "1958100713"
+      },
+      {
+        "ID": 11100801,
+        "CharacterID": 1008,
+        "Event": 20,
+        "Titles": "1958100001",
+        "Contents": "1958100805"
+      },
+      {
+        "ID": 11100802,
+        "CharacterID": 1008,
+        "Event": 21,
+        "Titles": "2=1958100002#3=1958100003",
+        "Contents": "2=1958100806#3=1958100807"
+      },
+      {
+        "ID": 11100803,
+        "CharacterID": 1008,
+        "Event": 22,
+        "Titles": "1958100004",
+        "Contents": "1958100808"
+      },
+      {
+        "ID": 11100804,
+        "CharacterID": 1008,
+        "Event": 23,
+        "Titles": "100=1958100005#300=1958100006#500=1958100007",
+        "Contents": "100=1958100809#300=1958100810#500=1958100811"
+      },
+      {
+        "ID": 11100805,
+        "CharacterID": 1008,
+        "Event": 15,
+        "Titles": "1958100802",
+        "Contents": "1958100813"
+      },
+      {
+        "ID": 11100806,
+        "CharacterID": 1008,
+        "Event": 17,
+        "Titles": "1958100803",
+        "Contents": "1958100814"
+      },
+      {
+        "ID": 11100807,
+        "CharacterID": 1008,
+        "Event": 27,
+        "Titles": "1958100804",
+        "Contents": "1958100815"
+      },
+      {
+        "ID": 11100901,
+        "CharacterID": 1009,
+        "Event": 20,
+        "Titles": "1958100001",
+        "Contents": "1958100905"
+      },
+      {
+        "ID": 11100902,
+        "CharacterID": 1009,
+        "Event": 21,
+        "Titles": "2=1958100002#3=1958100003",
+        "Contents": "2=1958100906#3=1958100907"
+      },
+      {
+        "ID": 11100903,
+        "CharacterID": 1009,
+        "Event": 22,
+        "Titles": "1958100004",
+        "Contents": "1958100908"
+      },
+      {
+        "ID": 11100904,
+        "CharacterID": 1009,
+        "Event": 23,
+        "Titles": "100=1958100005#300=1958100006#500=1958100007",
+        "Contents": "100=1958100909#300=1958100910#500=1958100911"
+      },
+      {
+        "ID": 11100905,
+        "CharacterID": 1009,
+        "Event": 26,
+        "Titles": "1958100901",
+        "Contents": "1958100912"
+      },
+      {
+        "ID": 11100906,
+        "CharacterID": 1009,
+        "Event": 15,
+        "Titles": "1958100902",
+        "Contents": "1958100913"
+      },
+      {
+        "ID": 11100907,
+        "CharacterID": 1009,
+        "Event": 27,
+        "Titles": "1958100904",
+        "Contents": "1958100915"
+      },
+      {
+        "ID": 11101001,
+        "CharacterID": 1010,
+        "Event": 20,
+        "Titles": "1958100001",
+        "Contents": "1958101004"
+      },
+      {
+        "ID": 11101002,
+        "CharacterID": 1010,
+        "Event": 21,
+        "Titles": "2=1958100002#3=1958100003",
+        "Contents": "2=1958101005#3=1958101006"
+      },
+      {
+        "ID": 11101003,
+        "CharacterID": 1010,
+        "Event": 22,
+        "Titles": "1958100004",
+        "Contents": "1958101007"
+      },
+      {
+        "ID": 11101004,
+        "CharacterID": 1010,
+        "Event": 23,
+        "Titles": "100=1958100005#300=1958100006#500=1958100007",
+        "Contents": "100=1958101008#300=1958101009#500=1958101010"
+      },
+      {
+        "ID": 11101005,
+        "CharacterID": 1010,
+        "Event": 15,
+        "Titles": "1958101001",
+        "Contents": "1958101011"
+      },
+      {
+        "ID": 11101006,
+        "CharacterID": 1010,
+        "Event": 17,
+        "Titles": "1958101002",
+        "Contents": "1958101012"
+      },
+      {
+        "ID": 11101007,
+        "CharacterID": 1010,
+        "Event": 27,
+        "Titles": "1958101003",
+        "Contents": "1958101013"
+      },
+      {
+        "ID": 11101101,
+        "CharacterID": 1011,
+        "Event": 20,
+        "Titles": "1958100001",
+        "Contents": "1958101104"
+      },
+      {
+        "ID": 11101102,
+        "CharacterID": 1011,
+        "Event": 21,
+        "Titles": "2=1958100002#3=1958100003",
+        "Contents": "2=1958101105#3=1958101106"
+      },
+      {
+        "ID": 11101103,
+        "CharacterID": 1011,
+        "Event": 22,
+        "Titles": "1958100004",
+        "Contents": "1958101107"
+      },
+      {
+        "ID": 11101104,
+        "CharacterID": 1011,
+        "Event": 23,
+        "Titles": "100=1958100005#300=1958100006#500=1958100007",
+        "Contents": "100=1958101108#300=1958101109#500=1958101110"
+      },
+      {
+        "ID": 11101105,
+        "CharacterID": 1011,
+        "Event": 15,
+        "Titles": "1958101101",
+        "Contents": "1958101111"
+      },
+      {
+        "ID": 11101106,
+        "CharacterID": 1011,
+        "Event": 17,
+        "Titles": "1958101102",
+        "Contents": "1958101112"
+      },
+      {
+        "ID": 11101107,
+        "CharacterID": 1011,
+        "Event": 27,
+        "Titles": "1958101103",
+        "Contents": "1958101113"
+      },
+      {
+        "ID": 11101301,
+        "CharacterID": 1013,
+        "Event": 20,
+        "Titles": "1958100001",
+        "Contents": "1958101305"
+      },
+      {
+        "ID": 11101302,
+        "CharacterID": 1013,
+        "Event": 21,
+        "Titles": "2=1958100002#3=1958100003",
+        "Contents": "2=1958101306#3=1958101307"
+      },
+      {
+        "ID": 11101303,
+        "CharacterID": 1013,
+        "Event": 22,
+        "Titles": "1958100004",
+        "Contents": "1958101308"
+      },
+      {
+        "ID": 11101304,
+        "CharacterID": 1013,
+        "Event": 23,
+        "Titles": "100=1958100005#300=1958100006#500=1958100007",
+        "Contents": "100=1958101309#300=1958101310#500=1958101311"
+      },
+      {
+        "ID": 11101305,
+        "CharacterID": 1013,
+        "Event": 15,
+        "Titles": "1958101302",
+        "Contents": "1958101313"
+      },
+      {
+        "ID": 11101306,
+        "CharacterID": 1013,
+        "Event": 17,
+        "Titles": "1958101303",
+        "Contents": "1958101314"
+      },
+      {
+        "ID": 11101307,
+        "CharacterID": 1013,
+        "Event": 27,
+        "Titles": "1958101304",
+        "Contents": "1958101315"
+      },
+      {
+        "ID": 11101401,
+        "CharacterID": 1014,
+        "Event": 20,
+        "Titles": "1958100001",
+        "Contents": "1958101404"
+      },
+      {
+        "ID": 11101402,
+        "CharacterID": 1014,
+        "Event": 21,
+        "Titles": "2=1958100002#3=1958100003",
+        "Contents": "2=1958101405#3=1958101406"
+      },
+      {
+        "ID": 11101403,
+        "CharacterID": 1014,
+        "Event": 22,
+        "Titles": "1958100004",
+        "Contents": "1958101407"
+      },
+      {
+        "ID": 11101404,
+        "CharacterID": 1014,
+        "Event": 23,
+        "Titles": "100=1958100005#300=1958100006#500=1958100007",
+        "Contents": "100=1958101408#300=1958101409#500=1958101410"
+      },
+      {
+        "ID": 11101405,
+        "CharacterID": 1014,
+        "Event": 15,
+        "Titles": "1958101401",
+        "Contents": "1958101411"
+      },
+      {
+        "ID": 11101406,
+        "CharacterID": 1014,
+        "Event": 17,
+        "Titles": "1958101402",
+        "Contents": "1958101412"
+      },
+      {
+        "ID": 11101407,
+        "CharacterID": 1014,
+        "Event": 27,
+        "Titles": "1958101403",
+        "Contents": "1958101413"
+      },
+      {
+        "ID": 11101601,
+        "CharacterID": 1016,
+        "Event": 20,
+        "Titles": "1958100001",
+        "Contents": "1958101605"
+      },
+      {
+        "ID": 11101602,
+        "CharacterID": 1016,
+        "Event": 21,
+        "Titles": "2=1958100002#3=1958100003",
+        "Contents": "2=1958101606#3=1958101607"
+      },
+      {
+        "ID": 11101603,
+        "CharacterID": 1016,
+        "Event": 22,
+        "Titles": "1958100004",
+        "Contents": "1958101608"
+      },
+      {
+        "ID": 11101604,
+        "CharacterID": 1016,
+        "Event": 23,
+        "Titles": "100=1958100005#300=1958100006#500=1958100007",
+        "Contents": "100=1958101609#300=1958101610#500=1958101611"
+      },
+      {
+        "ID": 11101605,
+        "CharacterID": 1016,
+        "Event": 15,
+        "Titles": "1958101602",
+        "Contents": "1958101613"
+      },
+      {
+        "ID": 11101606,
+        "CharacterID": 1016,
+        "Event": 17,
+        "Titles": "1958101603",
+        "Contents": "1958101614"
+      },
+      {
+        "ID": 11101607,
+        "CharacterID": 1016,
+        "Event": 27,
+        "Titles": "1958101604",
+        "Contents": "1958101615"
+      },
+      {
+        "ID": 11150101,
+        "CharacterID": 1501,
+        "Event": 20,
+        "Titles": "1958100001",
+        "Contents": "1958150109"
+      },
+      {
+        "ID": 11150102,
+        "CharacterID": 1501,
+        "Event": 21,
+        "Titles": "2=1958100002#3=1958100003",
+        "Contents": "2=1958150110#3=1958150111"
+      },
+      {
+        "ID": 11150103,
+        "CharacterID": 1501,
+        "Event": 22,
+        "Titles": "1958100004",
+        "Contents": "1958150112"
+      },
+      {
+        "ID": 11150104,
+        "CharacterID": 1501,
+        "Event": 23,
+        "Titles": "100=1958100005#300=1958100006#500=1958100007",
+        "Contents": "100=1958150113#300=1958150114#500=1958150115"
+      },
+      {
+        "ID": 11150105,
+        "CharacterID": 1501,
+        "Event": 24,
+        "Titles": "111005=1958150101",
+        "Contents": "111005=1958150116"
+      },
+      {
+        "ID": 11150106,
+        "CharacterID": 1501,
+        "Event": 26,
+        "Titles": "1958150105",
+        "Contents": "1958150120"
+      },
+      {
+        "ID": 11150107,
+        "CharacterID": 1501,
+        "Event": 15,
+        "Titles": "1958150106",
+        "Contents": "1958150121"
+      },
+      {
+        "ID": 11150108,
+        "CharacterID": 1501,
+        "Event": 27,
+        "Titles": "1958150108",
+        "Contents": "1958150123"
+      },
+      {
+        "ID": 11150201,
+        "CharacterID": 1502,
+        "Event": 20,
+        "Titles": "1958100001",
+        "Contents": "1958150206"
+      },
+      {
+        "ID": 11150202,
+        "CharacterID": 1502,
+        "Event": 21,
+        "Titles": "2=1958100002#3=1958100003",
+        "Contents": "2=1958150207#3=1958150208"
+      },
+      {
+        "ID": 11150203,
+        "CharacterID": 1502,
+        "Event": 22,
+        "Titles": "1958100004",
+        "Contents": "1958150209"
+      },
+      {
+        "ID": 11150204,
+        "CharacterID": 1502,
+        "Event": 23,
+        "Titles": "100=1958100005#300=1958100006#500=1958100007",
+        "Contents": "100=1958150210#300=1958150211#500=1958150212"
+      },
+      {
+        "ID": 11150205,
+        "CharacterID": 1502,
+        "Event": 26,
+        "Titles": "1958150202",
+        "Contents": "1958150214"
+      },
+      {
+        "ID": 11150206,
+        "CharacterID": 1502,
+        "Event": 15,
+        "Titles": "1958150203",
+        "Contents": "1958150215"
+      },
+      {
+        "ID": 11150207,
+        "CharacterID": 1502,
+        "Event": 17,
+        "Titles": "1958150204",
+        "Contents": "1958150216"
+      },
+      {
+        "ID": 11150208,
+        "CharacterID": 1502,
+        "Event": 27,
+        "Titles": "1958150205",
+        "Contents": "1958150217"
+      },
+      {
+        "ID": 11150301,
+        "CharacterID": 1503,
+        "Event": 20,
+        "Titles": "1958100001",
+        "Contents": "1958150304"
+      },
+      {
+        "ID": 11150302,
+        "CharacterID": 1503,
+        "Event": 21,
+        "Titles": "2=1958100002#3=1958100003",
+        "Contents": "2=1958150305#3=1958150306"
+      },
+      {
+        "ID": 11150303,
+        "CharacterID": 1503,
+        "Event": 22,
+        "Titles": "1958100004",
+        "Contents": "1958150307"
+      },
+      {
+        "ID": 11150304,
+        "CharacterID": 1503,
+        "Event": 23,
+        "Titles": "100=1958100005#300=1958100006#500=1958100007",
+        "Contents": "100=1958150308#300=1958150309#500=1958150310"
+      },
+      {
+        "ID": 11150305,
+        "CharacterID": 1503,
+        "Event": 15,
+        "Titles": "1958150301",
+        "Contents": "1958150311"
+      },
+      {
+        "ID": 11150306,
+        "CharacterID": 1503,
+        "Event": 17,
+        "Titles": "1958150302",
+        "Contents": "1958150312"
+      },
+      {
+        "ID": 11150307,
+        "CharacterID": 1503,
+        "Event": 27,
+        "Titles": "1958150303",
+        "Contents": "1958150313"
+      },
+      {
+        "ID": 11150401,
+        "CharacterID": 1504,
+        "Event": 20,
+        "Titles": "1958100001",
+        "Contents": "1958150409"
+      },
+      {
+        "ID": 11150402,
+        "CharacterID": 1504,
+        "Event": 21,
+        "Titles": "2=1958100002#3=1958100003",
+        "Contents": "2=1958150410#3=1958150411"
+      },
+      {
+        "ID": 11150403,
+        "CharacterID": 1504,
+        "Event": 22,
+        "Titles": "1958100004",
+        "Contents": "1958150412"
+      },
+      {
+        "ID": 11150404,
+        "CharacterID": 1504,
+        "Event": 23,
+        "Titles": "100=1958100005#300=1958100006#500=1958100007",
+        "Contents": "100=1958150413#300=1958150414#500=1958150415"
+      },
+      {
+        "ID": 11150405,
+        "CharacterID": 1504,
+        "Event": 24,
+        "Titles": "1958150401",
+        "Contents": "1958150416"
+      },
+      {
+        "ID": 11150406,
+        "CharacterID": 1504,
+        "Event": 26,
+        "Titles": "1958150405",
+        "Contents": "1958150420"
+      },
+      {
+        "ID": 11150407,
+        "CharacterID": 1504,
+        "Event": 15,
+        "Titles": "1958150406",
+        "Contents": "1958150421"
+      },
+      {
+        "ID": 11150408,
+        "CharacterID": 1504,
+        "Event": 17,
+        "Titles": "1958150407",
+        "Contents": "1958150422"
+      },
+      {
+        "ID": 11150409,
+        "CharacterID": 1504,
+        "Event": 27,
+        "Titles": "1958150408",
+        "Contents": "1958150423"
+      },
+      {
+        "ID": 11150501,
+        "CharacterID": 1505,
+        "Event": 20,
+        "Titles": "1958100001",
+        "Contents": "1958150509"
+      },
+      {
+        "ID": 11150502,
+        "CharacterID": 1505,
+        "Event": 21,
+        "Titles": "2=1958100002#3=1958100003",
+        "Contents": "2=1958150510#3=1958150511"
+      },
+      {
+        "ID": 11150503,
+        "CharacterID": 1505,
+        "Event": 22,
+        "Titles": "1958100004",
+        "Contents": "1958150512"
+      },
+      {
+        "ID": 11150504,
+        "CharacterID": 1505,
+        "Event": 23,
+        "Titles": "100=1958100005#300=1958100006#500=1958100007",
+        "Contents": "100=1958150513#300=1958150514#500=1958150515"
+      },
+      {
+        "ID": 11150505,
+        "CharacterID": 1505,
+        "Event": 24,
+        "Titles": "1958150501",
+        "Contents": "1958150516"
+      },
+      {
+        "ID": 11150506,
+        "CharacterID": 1505,
+        "Event": 26,
+        "Titles": "1958150505",
+        "Contents": "1958150520"
+      },
+      {
+        "ID": 11150507,
+        "CharacterID": 1505,
+        "Event": 15,
+        "Titles": "1958150506",
+        "Contents": "1958150521"
+      },
+      {
+        "ID": 11150508,
+        "CharacterID": 1505,
+        "Event": 17,
+        "Titles": "1958150507",
+        "Contents": "1958150522"
+      },
+      {
+        "ID": 11150509,
+        "CharacterID": 1505,
+        "Event": 27,
+        "Titles": "1958150508",
+        "Contents": "1958150523"
+      },
+      {
+        "ID": 11150701,
+        "CharacterID": 1507,
+        "Event": 20,
+        "Titles": "1958100001",
+        "Contents": "1958150705"
+      },
+      {
+        "ID": 11150702,
+        "CharacterID": 1507,
+        "Event": 21,
+        "Titles": "2=1958100002#3=1958100003",
+        "Contents": "2=1958150706#3=1958150707"
+      },
+      {
+        "ID": 11150703,
+        "CharacterID": 1507,
+        "Event": 22,
+        "Titles": "1958100004",
+        "Contents": "1958150708"
+      },
+      {
+        "ID": 11150704,
+        "CharacterID": 1507,
+        "Event": 23,
+        "Titles": "100=1958100005#300=1958100006#500=1958100007",
+        "Contents": "100=1958150709#300=1958150710#500=1958150711"
+      },
+      {
+        "ID": 11150705,
+        "CharacterID": 1507,
+        "Event": 24,
+        "Titles": "1958150701",
+        "Contents": "1958150712"
+      },
+      {
+        "ID": 11150706,
+        "CharacterID": 1507,
+        "Event": 15,
+        "Titles": "1958150702",
+        "Contents": "1958150713"
+      },
+      {
+        "ID": 11150707,
+        "CharacterID": 1507,
+        "Event": 17,
+        "Titles": "1958150703",
+        "Contents": "1958150714"
+      },
+      {
+        "ID": 11150708,
+        "CharacterID": 1507,
+        "Event": 27,
+        "Titles": "1958150704",
+        "Contents": "1958150715"
+      },
+      {
+        "ID": 11150901,
+        "CharacterID": 1509,
+        "Event": 20,
+        "Titles": "1958100001",
+        "Contents": "1958150904"
+      },
+      {
+        "ID": 11150902,
+        "CharacterID": 1509,
+        "Event": 21,
+        "Titles": "2=1958100002#3=1958100003",
+        "Contents": "2=1958150905#3=1958150906"
+      },
+      {
+        "ID": 11150903,
+        "CharacterID": 1509,
+        "Event": 22,
+        "Titles": "1958100004",
+        "Contents": "1958150907"
+      },
+      {
+        "ID": 11150904,
+        "CharacterID": 1509,
+        "Event": 23,
+        "Titles": "100=1958100005#300=1958100006#500=1958100007",
+        "Contents": "100=1958150908#300=1958150909#500=1958150910"
+      },
+      {
+        "ID": 11150905,
+        "CharacterID": 1509,
+        "Event": 15,
+        "Titles": "1958150901",
+        "Contents": "1958150911"
+      },
+      {
+        "ID": 11150906,
+        "CharacterID": 1509,
+        "Event": 17,
+        "Titles": "1958150902",
+        "Contents": "1958150912"
+      },
+      {
+        "ID": 11150907,
+        "CharacterID": 1509,
+        "Event": 27,
+        "Titles": "1958150903",
+        "Contents": "1958150913"
+      }
+    ],
+    "c_affinitymemoir": [
+      {
+        "ID": 100301,
+        "CharacterID": 1003,
+        "Priority": 1,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_004.T_AffinityUI_Photo_004",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_005.T_AffinityUI_Photo_005"
+      },
+      {
+        "ID": 100401,
+        "CharacterID": 1004,
+        "Priority": 3,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_000.T_AffinityUI_Photo_000",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_001.T_AffinityUI_Photo_001"
+      },
+      {
+        "ID": 100402,
+        "CharacterID": 1004,
+        "Priority": 1,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_029.T_AffinityUI_Photo_029",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_029.T_AffinityUI_Photo_029"
+      },
+      {
+        "ID": 100403,
+        "CharacterID": 1004,
+        "Priority": 2,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_028.T_AffinityUI_Photo_028",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_028.T_AffinityUI_Photo_028"
+      },
+      {
+        "ID": 100404,
+        "CharacterID": 1004,
+        "Priority": 4,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_030.T_AffinityUI_Photo_030",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_033.T_AffinityUI_Photo_033"
+      },
+      {
+        "ID": 100501,
+        "CharacterID": 1005,
+        "Priority": 1,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_041.T_AffinityUI_Photo_041",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_042.T_AffinityUI_Photo_042"
+      },
+      {
+        "ID": 100601,
+        "CharacterID": 1006,
+        "Priority": 1,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_022.T_AffinityUI_Photo_022",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_038.T_AffinityUI_Photo_038"
+      },
+      {
+        "ID": 100701,
+        "CharacterID": 1007,
+        "Priority": 1,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_021.T_AffinityUI_Photo_021",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_037.T_AffinityUI_Photo_037"
+      },
+      {
+        "ID": 100801,
+        "CharacterID": 1008,
+        "Priority": 1,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_002.T_AffinityUI_Photo_002",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_003.T_AffinityUI_Photo_003"
+      },
+      {
+        "ID": 101001,
+        "CharacterID": 1010,
+        "Priority": 1,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_024.T_AffinityUI_Photo_024",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_025.T_AffinityUI_Photo_025"
+      },
+      {
+        "ID": 101101,
+        "CharacterID": 1011,
+        "Priority": 1,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_036.T_AffinityUI_Photo_036",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_020.T_AffinityUI_Photo_020"
+      },
+      {
+        "ID": 101301,
+        "CharacterID": 1013,
+        "Priority": 1,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_035.T_AffinityUI_Photo_035",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_015.T_AffinityUI_Photo_015"
+      },
+      {
+        "ID": 101401,
+        "CharacterID": 1014,
+        "Priority": 1,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_018.T_AffinityUI_Photo_018",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_019.T_AffinityUI_Photo_019"
+      },
+      {
+        "ID": 101601,
+        "CharacterID": 1016,
+        "Priority": 1,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_016.T_AffinityUI_Photo_016",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_017.T_AffinityUI_Photo_017"
+      },
+      {
+        "ID": 150101,
+        "CharacterID": 1501,
+        "Priority": 1,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_032.T_AffinityUI_Photo_032",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_032.T_AffinityUI_Photo_032"
+      },
+      {
+        "ID": 150201,
+        "CharacterID": 1502,
+        "Priority": 1,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_013.T_AffinityUI_Photo_013",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_014.T_AffinityUI_Photo_014"
+      },
+      {
+        "ID": 150301,
+        "CharacterID": 1503,
+        "Priority": 1,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_010.T_AffinityUI_Photo_010",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_011.T_AffinityUI_Photo_011"
+      },
+      {
+        "ID": 150401,
+        "CharacterID": 1504,
+        "Priority": 2,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_006.T_AffinityUI_Photo_006",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_007.T_AffinityUI_Photo_007"
+      },
+      {
+        "ID": 150402,
+        "CharacterID": 1504,
+        "Priority": 1,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_040.T_AffinityUI_Photo_040",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_040.T_AffinityUI_Photo_040"
+      },
+      {
+        "ID": 150501,
+        "CharacterID": 1505,
+        "Priority": 2,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_008.T_AffinityUI_Photo_008",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_009.T_AffinityUI_Photo_009"
+      },
+      {
+        "ID": 150502,
+        "CharacterID": 1505,
+        "Priority": 1,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_031.T_AffinityUI_Photo_031",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_031.T_AffinityUI_Photo_031"
+      },
+      {
+        "ID": 150701,
+        "CharacterID": 1507,
+        "Priority": 2,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_012.T_AffinityUI_Photo_012",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_034.T_AffinityUI_Photo_034"
+      },
+      {
+        "ID": 150702,
+        "CharacterID": 1507,
+        "Priority": 1,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_039.T_AffinityUI_Photo_039",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_039.T_AffinityUI_Photo_039"
+      },
+      {
+        "ID": 150901,
+        "CharacterID": 1509,
+        "Priority": 1,
+        "FemaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_026.T_AffinityUI_Photo_026",
+        "MaleIconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Photo/T_AffinityUI_Photo_027.T_AffinityUI_Photo_027"
+      }
+    ],
+    "c_affinityassistantpos": [
+      {
+        "ID": 1,
+        "Temporary": false,
+        "Name": 1951000047,
+        "Floor": 1,
+        "Icon": "AffinityUI_Img_Map_1",
+        "Position": {
+          "items": [
+            "FVector",
+            "133888.795724",
+            "32881.759836",
+            "32281.7"
+          ]
+        },
+        "Rotation": {
+          "items": [
+            "FRotator",
+            "0",
+            "-100",
+            "0"
+          ]
+        }
+      },
+      {
+        "ID": 2,
+        "Temporary": false,
+        "Name": 1951000048,
+        "Floor": 1,
+        "Icon": "AffinityUI_Img_Map_3",
+        "Position": {
+          "items": [
+            "FVector",
+            "132628.0",
+            "30392.1",
+            "32331.1"
+          ]
+        },
+        "Rotation": {
+          "items": [
+            "FRotator",
+            "0",
+            "-149",
+            "0"
+          ]
+        }
+      },
+      {
+        "ID": 3,
+        "Temporary": false,
+        "Name": 1951000049,
+        "Floor": 1,
+        "Icon": "Mask_group-2",
+        "Position": {
+          "items": [
+            "FVector",
+            "132234.683633",
+            "33021.87357",
+            "32381.3"
+          ]
+        },
+        "Rotation": {
+          "items": [
+            "FRotator",
+            "0",
+            "80",
+            "0"
+          ]
+        }
+      },
+      {
+        "ID": 4,
+        "Temporary": false,
+        "Name": 1951000050,
+        "Floor": 2,
+        "Icon": "AffinityUI_Img_Map_4",
+        "Position": {
+          "items": [
+            "FVector",
+            "133684.683633",
+            "31761.87357",
+            "32931.3"
+          ]
+        },
+        "Rotation": {
+          "items": [
+            "FRotator",
+            "0",
+            "10",
+            "0"
+          ]
+        }
+      },
+      {
+        "ID": 5,
+        "Temporary": false,
+        "Name": 1951000051,
+        "Floor": 3,
+        "Icon": "AffinityUI_Img_Map_5",
+        "Position": {
+          "items": [
+            "FVector",
+            "132924.683633",
+            "31971.87357",
+            "33531.1"
+          ]
+        },
+        "Rotation": {
+          "items": [
+            "FRotator",
+            "0",
+            "110",
+            "0"
+          ]
+        }
+      },
+      {
+        "ID": 999,
+        "Temporary": true,
+        "Name": 1951000051,
+        "Floor": 1,
+        "Position": {
+          "items": [
+            "FVector",
+            "134204.683633",
+            "33441.87357",
+            "32281.3"
+          ]
+        },
+        "Rotation": {
+          "items": [
+            "FRotator",
+            "0",
+            "290",
+            "0"
+          ]
+        }
+      }
+    ],
+    "p_affinityinteractionreward": [
+      {
+        "ID": 100401,
+        "CharacterID": 1004,
+        "DateTaskID": [
+          111003
+        ],
+        "SubDateTaskID": [
+          "111020=111021=111022"
+        ],
+        "UnlockTaskID": [
+          91003
+        ],
+        "DateReward": [
+          "11201002=3",
+          "12230001=3",
+          "1=10000"
+        ],
+        "TaskMemoirPhotoID": 100402
+      },
+      {
+        "ID": 100402,
+        "CharacterID": 1004,
+        "DateTaskID": [
+          111001
+        ],
+        "UnlockTaskID": [
+          91003
+        ],
+        "DateReward": [
+          "11201002=3",
+          "12230001=3",
+          "1=10000"
+        ],
+        "TaskMemoirPhotoID": 100403
+      },
+      {
+        "ID": 100403,
+        "CharacterID": 1004,
+        "DateTaskID": [
+          111004
+        ],
+        "UnlockTaskID": [
+          91003
+        ],
+        "DateReward": [
+          "11201002=3",
+          "12230001=3",
+          "1=10000",
+          "21800007=1"
+        ],
+        "TaskMemoirPhotoID": 100404
+      },
+      {
+        "ID": 100404,
+        "CharacterID": 1004,
+        "CoupleActionID": 100401,
+        "MemoirPhotoID": 100401
+      },
+      {
+        "ID": 100301,
+        "CharacterID": 1003,
+        "CoupleActionID": 100301,
+        "MemoirPhotoID": 100301
+      },
+      {
+        "ID": 100801,
+        "CharacterID": 1008,
+        "CoupleActionID": 100801,
+        "MemoirPhotoID": 100801
+      },
+      {
+        "ID": 150501,
+        "CharacterID": 1505,
+        "DateTaskID": [
+          111017
+        ],
+        "UnlockTaskID": [
+          21001
+        ],
+        "DateReward": [
+          "11201002=3",
+          "12230001=3",
+          "1=10000"
+        ],
+        "TaskMemoirPhotoID": 150502
+      },
+      {
+        "ID": 150502,
+        "CharacterID": 1505,
+        "CoupleActionID": 150501,
+        "MemoirPhotoID": 150501
+      },
+      {
+        "ID": 150401,
+        "CharacterID": 1504,
+        "DateTaskID": [
+          111008
+        ],
+        "UnlockTaskID": [
+          21137
+        ],
+        "DateReward": [
+          "11201002=3",
+          "12230001=3",
+          "1=10000"
+        ],
+        "TaskMemoirPhotoID": 150402
+      },
+      {
+        "ID": 150402,
+        "CharacterID": 1504,
+        "CoupleActionID": 150401,
+        "MemoirPhotoID": 150401
+      },
+      {
+        "ID": 150301,
+        "CharacterID": 1503,
+        "CoupleActionID": 150301,
+        "MemoirPhotoID": 150301
+      },
+      {
+        "ID": 150101,
+        "CharacterID": 1501,
+        "DateTaskID": [
+          111005
+        ],
+        "UnlockTaskID": [
+          91003
+        ],
+        "DateReward": [
+          "11201002=3",
+          "12230001=3",
+          "1=10000"
+        ],
+        "TaskMemoirPhotoID": 150101
+      },
+      {
+        "ID": 150701,
+        "CharacterID": 1507,
+        "DateTaskID": [
+          111014,
+          111019
+        ],
+        "UnlockTaskID": [
+          11036
+        ],
+        "DateReward": [
+          "11201002=3",
+          "12230001=3",
+          "1=10000"
+        ],
+        "TaskMemoirPhotoID": 150702
+      },
+      {
+        "ID": 150702,
+        "CharacterID": 1507,
+        "CoupleActionID": 150701,
+        "MemoirPhotoID": 150701
+      },
+      {
+        "ID": 150201,
+        "CharacterID": 1502,
+        "CoupleActionID": 150201,
+        "MemoirPhotoID": 150201
+      },
+      {
+        "ID": 101301,
+        "CharacterID": 1013,
+        "CoupleActionID": 101301,
+        "MemoirPhotoID": 101301
+      },
+      {
+        "ID": 101601,
+        "CharacterID": 1016,
+        "CoupleActionID": 101601,
+        "MemoirPhotoID": 101601
+      },
+      {
+        "ID": 101401,
+        "CharacterID": 1014,
+        "CoupleActionID": 101401,
+        "MemoirPhotoID": 101401
+      },
+      {
+        "ID": 101101,
+        "CharacterID": 1011,
+        "CoupleActionID": 101101,
+        "MemoirPhotoID": 101101
+      },
+      {
+        "ID": 100701,
+        "CharacterID": 1007,
+        "CoupleActionID": 100701,
+        "MemoirPhotoID": 100701
+      },
+      {
+        "ID": 100601,
+        "CharacterID": 1006,
+        "CoupleActionID": 100601,
+        "MemoirPhotoID": 100601
+      },
+      {
+        "ID": 100501,
+        "CharacterID": 1005,
+        "CoupleActionID": 100501,
+        "MemoirPhotoID": 100501
+      },
+      {
+        "ID": 101001,
+        "CharacterID": 1010,
+        "CoupleActionID": 101001,
+        "MemoirPhotoID": 101001
+      },
+      {
+        "ID": 150901,
+        "CharacterID": 1509,
+        "CoupleActionID": 150901,
+        "MemoirPhotoID": 150901
+      }
+    ],
+    "c_affinityinvitelocation": [
+      {
+        "ID": 12100001,
+        "Name": 1951000213,
+        "Disctrict": 1951000221,
+        "FirstTimeScenarioIDs": "1503=883014#1502=883018#1501=883046#1010=883052#1008=883060#1013=883072",
+        "ScenarioIDs": "1503=883015#1502=883019#1501=883047#1010=883053#1008=883061#1013=883073",
+        "Position": {
+          "items": [
+            "FVector",
+            "88510",
+            "14420",
+            "35060"
+          ]
+        },
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/OutDoor/T_AffinityUI_OutDoor_Area_100001001003.T_AffinityUI_OutDoor_Area_100001001003",
+        "BGPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/OutDoor/T_AffinityUI_OutDoor_CG_100001001003.T_AffinityUI_OutDoor_CG_100001001003"
+      },
+      {
+        "ID": 12100002,
+        "Name": 1951000214,
+        "Disctrict": 1951000222,
+        "FirstTimeScenarioIDs": "1004=883000#1016=883026#1505=883066#1013=883074#1007=883084#1509=883104",
+        "ScenarioIDs": "1004=883001#1016=883027#1505=883067#1013=883075#1007=883085#1509=883105",
+        "Position": {
+          "items": [
+            "FVector",
+            "55683",
+            "71250",
+            "33913"
+          ]
+        },
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/OutDoor/T_AffinityUI_OutDoor_Area_100001002004.T_AffinityUI_OutDoor_Area_100001002004",
+        "BGPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/OutDoor/T_AffinityUI_OutDoor_CG_100001002004.T_AffinityUI_OutDoor_CG_100001002004"
+      },
+      {
+        "ID": 12100003,
+        "Name": 1951000215,
+        "Disctrict": 1951000223,
+        "FirstTimeScenarioIDs": "1004=883002#1502=883022#1011=883034#1006=883040#1014=883080#1007=883086#1009=883098",
+        "ScenarioIDs": "1004=883003#1502=883023#1011=883035#1006=883041#1014=883081#1007=883087#1009=883099",
+        "Position": {
+          "items": [
+            "FVector",
+            "132187.737952",
+            "41439.456541",
+            "32203"
+          ]
+        },
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/OutDoor/T_AffinityUI_OutDoor_Area_100001001002.T_AffinityUI_OutDoor_Area_100001001002",
+        "BGPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/OutDoor/T_AffinityUI_OutDoor_CG_100001001002.T_AffinityUI_OutDoor_CG_100001001002"
+      },
+      {
+        "ID": 12100004,
+        "Name": 1951000216,
+        "Disctrict": 1951000224,
+        "FirstTimeScenarioIDs": "1504=883108#1016=883028#1011=883030#1501=883044#1008=883064#1505=883070#1013=883076",
+        "ScenarioIDs": "1504=883109#1016=883029#1011=883031#1501=883045#1008=883065#1505=883071#1013=883077",
+        "Position": {
+          "items": [
+            "FVector",
+            "172365.561787",
+            "39379.105110",
+            "32152.300096"
+          ]
+        },
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/OutDoor/T_AffinityUI_OutDoor_Area_001.T_AffinityUI_OutDoor_Area_001",
+        "BGPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/OutDoor/T_AffinityUI_OutDoor_CG_001.T_AffinityUI_OutDoor_CG_001"
+      },
+      {
+        "ID": 12100005,
+        "Name": 1951000217,
+        "Disctrict": 1951000225,
+        "FirstTimeScenarioIDs": "1502=883020#1010=883050#1003=883058#1505=883068#1014=883082#1007=883088#1005=883090#1009=883096",
+        "ScenarioIDs": "1502=883021#1010=883051#1003=883059#1505=883069#1014=883083#1007=883089#1005=883091#1009=883097",
+        "Position": {
+          "items": [
+            "FVector",
+            "150661.809187",
+            "84002.012819",
+            "32164.071224"
+          ]
+        },
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/OutDoor/T_AffinityUI_OutDoor_Area_002.T_AffinityUI_OutDoor_Area_002",
+        "BGPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/OutDoor/T_AffinityUI_OutDoor_CG_002.T_AffinityUI_OutDoor_CG_002"
+      },
+      {
+        "ID": 12100006,
+        "Name": 1951000218,
+        "Disctrict": 1951000223,
+        "FirstTimeScenarioIDs": "1504=883006#1011=883032#1501=883042#1003=883056#1005=883092",
+        "ScenarioIDs": "1504=883007#1011=883033#1501=883043#1003=883057#1005=883093",
+        "Position": {
+          "items": [
+            "FVector",
+            "121485",
+            "61740",
+            "32535"
+          ]
+        },
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/OutDoor/T_AffinityUI_OutDoor_Area_003.T_AffinityUI_OutDoor_Area_003",
+        "BGPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/OutDoor/T_AffinityUI_OutDoor_CG_003.T_AffinityUI_OutDoor_CG_003"
+      },
+      {
+        "ID": 12100007,
+        "Name": 1951000219,
+        "Disctrict": 1951000226,
+        "FirstTimeScenarioIDs": "1004=883004#1504=883008#1503=883012#1006=883036#1005=883094#1009=883100#1509=883106",
+        "ScenarioIDs": "1004=883005#1504=883009#1503=883013#1006=883037#1005=883095#1009=883101#1509=883107",
+        "Position": {
+          "items": [
+            "FVector",
+            "78344",
+            "92188",
+            "32213"
+          ]
+        },
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/OutDoor/T_AffinityUI_OutDoor_Area_100001002006.T_AffinityUI_OutDoor_Area_100001002006",
+        "BGPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/OutDoor/T_AffinityUI_OutDoor_CG_100001002006.T_AffinityUI_OutDoor_CG_100001002006"
+      },
+      {
+        "ID": 12100008,
+        "Name": 1951000220,
+        "Disctrict": 1951000227,
+        "FirstTimeScenarioIDs": "1503=883010#1016=883024#1006=883038#1010=883048#1003=883054#1008=883062#1014=883078#1509=883102",
+        "ScenarioIDs": "1503=883011#1016=883025#1006=883039#1010=883049#1003=883055#1008=883063#1014=883079#1509=883103",
+        "Position": {
+          "items": [
+            "FVector",
+            "139805",
+            "33521",
+            "32240"
+          ]
+        },
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/OutDoor/T_AffinityUI_OutDoor_Area_801001001001.T_AffinityUI_OutDoor_Area_801001001001",
+        "BGPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/OutDoor/T_AffinityUI_OutDoor_CG_801001001001.T_AffinityUI_OutDoor_CG_801001001001"
+      },
+      {
+        "ID": 12100009,
+        "Name": 1951000170,
+        "Disctrict": 1951000170,
+        "FirstTimeScenarioIDs": "1507=883016",
+        "ScenarioIDs": "1507=883017",
+        "Position": {
+          "items": [
+            "FVector",
+            "196551",
+            "33265",
+            "32198"
+          ]
+        },
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/OutDoor/T_AffinityUI_OutDoor_Area_004.T_AffinityUI_OutDoor_Area_004",
+        "BGPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/OutDoor/T_AffinityUI_OutDoor_CG_004.T_AffinityUI_OutDoor_CG_004"
+      }
+    ],
+    "c_affinityanimation": [
+      {
+        "ID": 100000,
+        "Name": 1951000128,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Action/T_AffinityUI_Action_006.T_AffinityUI_Action_006",
+        "AnimType": 2,
+        "InteractionType": 2
+      },
+      {
+        "ID": 100401,
+        "Name": 1951000131,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Action/T_AffinityUI_Action_001.T_AffinityUI_Action_001",
+        "ScenarioID": 31332,
+        "AnimType": 2,
+        "InteractionType": 5,
+        "CheckRadius": 95,
+        "CheckHeight": 180,
+        "OffsetDistance": 147.46182,
+        "OffsetYaw": -3.401781
+      },
+      {
+        "ID": 100402,
+        "Name": 1951000129,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Action/T_AffinityUI_Action_004.T_AffinityUI_Action_004",
+        "AnimType": 2,
+        "InteractionType": 3
+      },
+      {
+        "ID": 100801,
+        "Name": 1951000134,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Action/T_AffinityUI_Action_000.T_AffinityUI_Action_000",
+        "ScenarioID": 31331,
+        "AnimType": 2,
+        "InteractionType": 5,
+        "CheckRadius": 65,
+        "CheckHeight": 180,
+        "OffsetDistance": 69.30236,
+        "OffsetYaw": -4.2699866
+      },
+      {
+        "ID": 100301,
+        "Name": 1951000132,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Action/T_AffinityUI_Action_005.T_AffinityUI_Action_005",
+        "ScenarioID": 31334,
+        "AnimType": 2,
+        "InteractionType": 5,
+        "CheckRadius": 110,
+        "CheckHeight": 180,
+        "OffsetDistance": 88.8102,
+        "OffsetYaw": 0.122578315
+      },
+      {
+        "ID": 150101,
+        "Name": 1951000129,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Action/T_AffinityUI_Action_004.T_AffinityUI_Action_004",
+        "AnimType": 2,
+        "InteractionType": 3
+      },
+      {
+        "ID": 150501,
+        "Name": 1951000130,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Action/T_AffinityUI_Action_007.T_AffinityUI_Action_007",
+        "ScenarioID": 79991,
+        "AnimType": 2,
+        "InteractionType": 4
+      },
+      {
+        "ID": 150502,
+        "Name": 1951000129,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Action/T_AffinityUI_Action_004.T_AffinityUI_Action_004",
+        "AnimType": 2,
+        "InteractionType": 3
+      },
+      {
+        "ID": 150401,
+        "Name": 1951000133,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Action/T_AffinityUI_Action_003.T_AffinityUI_Action_003",
+        "ScenarioID": 31333,
+        "AnimType": 2,
+        "InteractionType": 5,
+        "CheckRadius": 360,
+        "CheckHeight": 180,
+        "OffsetDistance": 300,
+        "OffsetYaw": 40
+      },
+      {
+        "ID": 150301,
+        "Name": 1951000135,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Action/T_AffinityUI_Action_002.T_AffinityUI_Action_002",
+        "ScenarioID": 31330,
+        "AnimType": 2,
+        "InteractionType": 5,
+        "CheckRadius": 150,
+        "CheckHeight": 190,
+        "OffsetDistance": 0,
+        "OffsetYaw": 0
+      },
+      {
+        "ID": 100901,
+        "Name": 1951000129,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Action/T_AffinityUI_Action_004.T_AffinityUI_Action_004",
+        "AnimType": 2,
+        "InteractionType": 3
+      },
+      {
+        "ID": 150701,
+        "Name": 1951000231,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Action/T_AffinityUI_Action_010.T_AffinityUI_Action_010",
+        "ScenarioID": 31335,
+        "AnimType": 2,
+        "InteractionType": 5,
+        "CheckRadius": 90,
+        "CheckHeight": 180,
+        "OffsetDistance": 129.51591,
+        "OffsetYaw": -6.221971
+      },
+      {
+        "ID": 150201,
+        "Name": 1951000232,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Action/T_AffinityUI_Action_008.T_AffinityUI_Action_008",
+        "ScenarioID": 31337,
+        "AnimType": 2,
+        "InteractionType": 5,
+        "CheckRadius": 70,
+        "CheckHeight": 190,
+        "OffsetDistance": 77.788605,
+        "OffsetYaw": 5.063796
+      },
+      {
+        "ID": 101301,
+        "Name": 1951000233,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Action/T_AffinityUI_Action_011.T_AffinityUI_Action_011",
+        "ScenarioID": 880000,
+        "AnimType": 2,
+        "InteractionType": 5,
+        "CheckRadius": 75,
+        "CheckHeight": 260,
+        "OffsetDistance": 87.95,
+        "OffsetYaw": -1.2881246
+      },
+      {
+        "ID": 101601,
+        "Name": 1951000234,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Icon/T_AffinityUI_Icon_016.T_AffinityUI_Icon_016",
+        "ScenarioID": 880001,
+        "AnimType": 2,
+        "InteractionType": 5,
+        "CheckRadius": 75,
+        "CheckHeight": 180,
+        "OffsetDistance": 95.6,
+        "OffsetYaw": 2.253423
+      },
+      {
+        "ID": 101401,
+        "Name": 1951000235,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Icon/T_AffinityUI_Icon_014.T_AffinityUI_Icon_014",
+        "ScenarioID": 880002,
+        "AnimType": 2,
+        "InteractionType": 5,
+        "CheckRadius": 75,
+        "CheckHeight": 180,
+        "OffsetDistance": 87.064,
+        "OffsetYaw": 6.528088
+      },
+      {
+        "ID": 101101,
+        "Name": 1951000236,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Icon/T_AffinityUI_Icon_010.T_AffinityUI_Icon_010",
+        "ScenarioID": 880003,
+        "AnimType": 2,
+        "InteractionType": 5,
+        "CheckRadius": 75,
+        "CheckHeight": 180,
+        "OffsetDistance": 76.9,
+        "OffsetYaw": 1.0559441
+      },
+      {
+        "ID": 100701,
+        "Name": 1951000237,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Icon/T_AffinityUI_Icon_013.T_AffinityUI_Icon_013",
+        "ScenarioID": 880004,
+        "AnimType": 2,
+        "InteractionType": 5,
+        "CheckRadius": 150,
+        "CheckHeight": 180,
+        "OffsetDistance": 109.15924,
+        "OffsetYaw": -11.064957
+      },
+      {
+        "ID": 100601,
+        "Name": 1951000238,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Icon/T_AffinityUI_Icon_009.T_AffinityUI_Icon_009",
+        "ScenarioID": 880005,
+        "AnimType": 2,
+        "InteractionType": 5,
+        "CheckRadius": 80,
+        "CheckHeight": 190,
+        "OffsetDistance": 111.74826,
+        "OffsetYaw": -4.37932
+      },
+      {
+        "ID": 100501,
+        "Name": 1951000239,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Icon/T_AffinityUI_Icon_011.T_AffinityUI_Icon_011",
+        "ScenarioID": 880006,
+        "AnimType": 2,
+        "InteractionType": 5,
+        "CheckRadius": 120,
+        "CheckHeight": 180,
+        "OffsetDistance": 100,
+        "OffsetYaw": -4.1506233
+      },
+      {
+        "ID": 101001,
+        "Name": 1951000240,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Icon/T_AffinityUI_Icon_012.T_AffinityUI_Icon_012",
+        "ScenarioID": 880007,
+        "AnimType": 2,
+        "InteractionType": 5,
+        "CheckRadius": 80,
+        "CheckHeight": 200,
+        "OffsetDistance": 90.22,
+        "OffsetYaw": 1.2722218
+      },
+      {
+        "ID": 150901,
+        "Name": 1951000241,
+        "IconPath": "/Game/UI/Common/Atlas/Icon/AffinityUI/Icon/T_AffinityUI_Icon_015.T_AffinityUI_Icon_015",
+        "ScenarioID": 880008,
+        "AnimType": 2,
+        "InteractionType": 5,
+        "CheckRadius": 70,
+        "CheckHeight": 180,
+        "OffsetDistance": 74.61,
+        "OffsetYaw": 1.1062962
+      }
+    ],
+    "p_affinitycharactertask": [
+      {
+        "ID": 1003,
+        "TaskID": 70108
+      },
+      {
+        "ID": 1504,
+        "TaskID": 21137
+      },
+      {
+        "ID": 1006,
+        "TaskID": 31011
+      },
+      {
+        "ID": 1505,
+        "TaskID": 21001
+      },
+      {
+        "ID": 1009,
+        "TaskID": 21125
+      },
+      {
+        "ID": 1502,
+        "TaskID": 21122
+      },
+      {
+        "ID": 1501,
+        "TaskID": 11031
       }
     ]
   },

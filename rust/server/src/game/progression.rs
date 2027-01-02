@@ -180,6 +180,61 @@ impl Game {
         }
         Ok(None)
     }
+    pub(super) fn unlock_conditions(&self) -> Result<Vec<i64>> {
+        let unlocked: HashSet<i64> = self.unlocks("condition")?.into_iter().collect();
+        let tables = &self.content.systems["tables"];
+        let definitions = rows(tables, "p_unlockconditiontable");
+        if unlocked.len() >= definitions.len() {
+            return Ok(vec![]);
+        }
+        let events = rows(tables, "p_globaleventfinish_unlock");
+        let enums = &self.content.seeds.graphics["unlock_types"];
+        let and = i(enums, "UnlockAnd");
+        let or = i(enums, "UnlockOr");
+        let mut memo: HashMap<(i64, String), Option<i64>> = HashMap::new();
+        let mut newly = Vec::new();
+        for c in definitions {
+            let id = i(c, "ID");
+            if unlocked.contains(&id) {
+                continue;
+            }
+            let list = numbers(c, "FinishEvents");
+            if !(1..=64).contains(&list.len()) {
+                continue;
+            }
+            let mut states = Vec::with_capacity(list.len());
+            for event in list {
+                let Some(r) = events.iter().find(|r| i(r, "ID") == event) else {
+                    states.clear();
+                    break;
+                };
+                let kind = i(r, "SubType");
+                let args = rows(r, "Args");
+                let key = (kind, json!(args).to_string());
+                let progress = if let Some(value) = memo.get(&key) {
+                    *value
+                } else {
+                    let value = self.event_progress(kind, args)?;
+                    memo.insert(key, value);
+                    value
+                };
+                states.push(i(r, "NeedCount") > 0 && progress.is_some_and(|v| v >= i(r, "NeedCount")));
+            }
+            if states.is_empty() {
+                continue;
+            }
+            let mode = i(c, "UnlockType");
+            let ready = if mode == and {
+                states.iter().all(|v| *v)
+            } else {
+                mode == or && states.iter().any(|v| *v)
+            };
+            if ready && self.unlock("condition", id)? {
+                newly.push(id);
+            }
+        }
+        Ok(newly)
+    }
     pub(super) fn feature_data(&self) -> Result<Vec<Value>> {
         for f in rows(&self.content.systems["tables"], "p_unlockfeaturetable") {
             let mut ready = true;
@@ -212,7 +267,7 @@ impl Game {
     }
     pub(super) fn progression(&self, name: &str, r: &Value) -> Result<Option<Vec<Envelope>>> {
         let out=match name{
-        "CS_UNLOCK_DATA_GET"=>vec![self.r("SC_UNLOCK_DATA_GET",json!({"result":0,"unlock_condition_list":self.unlocks("condition")?,"unlock_feature_list":self.feature_data()?}))?],
+        "CS_UNLOCK_DATA_GET"=>{self.unlock_conditions()?;vec![self.r("SC_UNLOCK_DATA_GET",json!({"result":0,"unlock_condition_list":self.unlocks("condition")?,"unlock_feature_list":self.feature_data()?}))?]},
         "CS_UNLOCK_FEATURE_PLAY_ANIMATION_REQ"=>{let id=i(r,"feature_id");let valid=self.feature_data()?.iter().any(|f|i(f,"feature_id")==id);if valid{self.unlock("feature_read",id)?;}vec![self.r("SC_UNLOCK_FEATURE_PLAY_ANIMATION_RSP",json!({"result":if valid{0}else{self.invalid()?}}))?]},
         "CS_CHANGE_WORLD_LEVEL"=>{let target=i(r,"world_level");let before=self.level()?;if target>i(&before,"world_level_max")||self.content.row("economy","p_worldleveltable",target).is_none(){vec![self.r("SC_CHANGE_WORLD_LEVEL",json!({"result":self.invalid()?,"world_level":i(&before,"world_level_cur")}))?]}else{self.set_feature_bytes(&format!("world_current_{}",self.role()?),target.to_string().as_bytes())?;vec![self.r("SC_CHANGE_WORLD_LEVEL",json!({"result":0,"world_level":target}))?,self.r("SC_PLAYER_LEVEL_DATA_NTF",json!({"result":0,"before_list":before,"update_list":self.level()?}))?]}},
         _=>return Ok(None)};

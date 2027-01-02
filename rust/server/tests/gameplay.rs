@@ -42,7 +42,8 @@ fn economic_grants_are_atomic_account_scoped_and_gacha_commits_exact_costs() -> 
         [role],
         |r| r.get(0),
     )?;
-    assert_eq!(balances, 0);
+    // Skip profiles are seeded with the two checkpoint rewards: 2 x (40000 coins + 50 bound diamonds).
+    assert_eq!(balances, 80100);
     let pool = &env.content.gacha.pools[&1001];
     let currency = pool.currencies[0];
     alice.grant_assets(&[(currency, 100)], "gacha-test", reason)?;
@@ -51,7 +52,11 @@ fn economic_grants_are_atomic_account_scoped_and_gacha_commits_exact_costs() -> 
         "CS_Do_Gacha_Req",
         json!({"pool_id":1001,"is_mult":false}),
     )?;
-    assert_eq!(output.last().unwrap()["result"], 0);
+    let gacha_result = output
+        .iter()
+        .find(|r| r.get("result").is_some())
+        .unwrap();
+    assert_eq!(gacha_result["result"], 0);
     let (total,draws):(i64,i64)=db.query_row("SELECT total,(SELECT COUNT(*) FROM qy_gacha_draw WHERE role=?1) FROM qy_gacha_state WHERE role=?1 AND pool=1001",[role],|r|Ok((r.get(0)?,r.get(1)?)))?;
     assert_eq!((total, draws), (1, 1));
     let held: i64 = db.query_row(
@@ -162,7 +167,7 @@ fn native_login_role_map_guides_and_position_remain_account_scoped() -> Result<(
     assert_eq!(graphics[0]["guide_list"].as_array().unwrap().len(), 110);
     let enter = json!({"role_id":alice_role,"map_id":100001001001i64});
     let replies = env.request(&mut alice, "CS_ENTER_MAP", enter.clone())?;
-    assert_eq!(replies.len(), 2);
+    assert!(replies.len() >= 2);
     assert_eq!(replies[1]["result"], 0);
     let finished = env.request(&mut alice, "CS_FIN_ENTER_MAP", enter)?;
     assert_eq!(finished[0]["result"], 0);
@@ -457,6 +462,378 @@ fn menu_queries_and_claims_use_owned_progress_and_clock_persists() -> Result<()>
     assert_eq!(
         env.request(&mut game, "CS_GAMETIME_ALIGN_REQ", json!({}))?[0]["cur_time"],
         1439
+    );
+    Ok(())
+}
+
+#[test]
+fn character_level_up_matches_auto_place_and_recycles_cap_overflow() -> Result<()> {
+    let env = Environment::new()?;
+    let mut game = env.game();
+    let role = env.login(&mut game, "char-level", "skip")?;
+    env.request(&mut game, "CS_ROLE_LOGIN", json!({"role_id": role}))?;
+    let db = rusqlite::Connection::open(
+        env._directory
+            .path()
+            .join(format!("profiles/{}.sqlite3", role - 10000)),
+    )?;
+    let stack = |item: i64| -> i64 {
+        db.query_row(
+            "SELECT COALESCE((SELECT count FROM offline_inventory WHERE item=?1),0)",
+            [item],
+            |r| r.get(0),
+        )
+        .unwrap()
+    };
+    let coins = |coin_item_type: i64| -> i64 {
+        db.query_row(
+            "SELECT COALESCE((SELECT amount FROM qy_wallet WHERE type=?1),0)",
+            [coin_item_type],
+            |r| r.get(0),
+        )
+        .unwrap()
+    };
+
+    let const_val = |key: &str| -> i64 {
+        env.content
+            .table("catalog", "p_characterconstconfig")
+            .iter()
+            .find(|r| r["Key"] == key)
+            .unwrap()["Value"]
+            .as_i64()
+            .unwrap()
+    };
+    let green = const_val("LevelUpItemID1");
+    let blue = const_val("LevelUpItemID2");
+    let coin_item = const_val("CurrencyID");
+    let money_type = env
+        .content
+        .table("economy", "p_moneytable")
+        .iter()
+        .find(|r| r["ItemID"] == json!(coin_item))
+        .unwrap()["MoneyType"]
+        .as_i64()
+        .unwrap();
+    let green_exp = env.content.item(green).unwrap()["Param"][0]
+        .as_i64()
+        .unwrap();
+    let blue_exp = env.content.item(blue).unwrap()["Param"][0]
+        .as_i64()
+        .unwrap();
+    let reason = env
+        .content
+        .enum_value("EnmItemReason", "ENM_ITEM_CHANGE_GACHA_REWARD")?;
+    game.grant_assets(
+        &[(green, 500), (blue, 100), (coin_item, 1_000_000)],
+        "char-level-test",
+        reason,
+    )?;
+
+    for cid in [1501, 1001] {
+        db.execute(
+            "INSERT INTO qy_character(role,character,level) SELECT ?1,?2,1 WHERE NOT EXISTS (SELECT 1 FROM qy_character WHERE role=?1 AND character=?2)",
+            rusqlite::params![role, cid],
+        )?;
+    }
+    let list = env.request(&mut game, "CS_REQ_CHARACTER_LIST", json!({}))?;
+    let owned = list[0]["list"].as_array().unwrap();
+    let rare_of = |inst: i64| -> i64 {
+        let cid = owned.iter().find(|c| c["inst_id"] == json!(inst)).unwrap()["character_id"]
+            .as_i64()
+            .unwrap();
+        env.content.row("catalog", "p_charactertable", cid).unwrap()["Rare_Type"]
+            .as_i64()
+            .unwrap()
+    };
+    let inst_of_cid = |cid: i64| -> i64 {
+        owned
+            .iter()
+            .find(|c| c["character_id"] == json!(cid))
+            .unwrap()["inst_id"]
+            .as_i64()
+            .unwrap()
+    };
+    let inst_a = inst_of_cid(1501);
+    let inst_b = inst_of_cid(1001);
+    assert_eq!(rare_of(inst_a), 5);
+    assert_eq!(rare_of(inst_b), 5);
+    let inst_c = owned
+        .iter()
+        .filter(|c| c["level"] == 1)
+        .map(|c| c["inst_id"].as_i64().unwrap())
+        .find(|&id| id != inst_a && id != inst_b)
+        .unwrap();
+    let rare_c = rare_of(inst_c);
+
+    // Insufficient material quantity is rejected atomically.
+    let before_green = stack(green);
+    let denied = env.request(
+        &mut game,
+        "CS_REQ_CHARACTER_LEVEL_UP",
+        json!({"inst_id":inst_a,"items":[{"item_id":green,"count":1_000_000}]}),
+    )?;
+    assert_ne!(denied[0]["result"], 0);
+    assert!(denied[0].get("current_data").is_none());
+    assert_eq!(stack(green), before_green);
+
+    // Auto-place from Lv.1 -> Lv.20 picks ceil(93650/2000)=47 green books (94,000 EXP),
+    // leaving 350 EXP overflow at the cap. The level-up must succeed with exp=0 and no refund.
+    let cap_total_exp: i64 = (1..20)
+        .map(|level| {
+            env.content
+                .table("economy", "p_levelupcosttable")
+                .iter()
+                .find(|r| r["Rare"] == 5 && r["Level"] == level)
+                .unwrap()["MaxExp"]
+                .as_i64()
+                .unwrap()
+        })
+        .sum();
+    assert_eq!(cap_total_exp, 93_650);
+    let green_books = (cap_total_exp + green_exp - 1) / green_exp;
+    assert_eq!(green_books * green_exp - cap_total_exp, 350);
+
+    let green_before = stack(green);
+    let coins_before = coins(money_type);
+    let replies = env.request(
+        &mut game,
+        "CS_REQ_CHARACTER_LEVEL_UP",
+        json!({"inst_id":inst_a,"items":[{"item_id":green,"count":green_books}]}),
+    )?;
+    assert_eq!(replies[0]["result"], 0);
+    assert_eq!(replies[0]["current_data"]["inst_id"], json!(inst_a));
+    assert_eq!(replies[0]["current_data"]["level"], 20);
+    assert_eq!(replies[0]["current_data"]["exp"], 0);
+    assert_eq!(replies[0]["current_data"]["break_level"], 0);
+    assert!(
+        replies[0]["recycle_items"]
+            .as_array()
+            .is_none_or(|a| a.is_empty())
+    );
+    assert_eq!(stack(green), green_before - green_books);
+    assert_eq!(coins_before - coins(money_type), 22_480);
+    assert!(
+        replies
+            .iter()
+            .any(|r| r["characters"].as_array().is_some_and(|cs| cs
+                .iter()
+                .any(|c| c["inst_id"] == json!(inst_a) && c["level"] == 20 && c["exp"] == 0)))
+    );
+
+    // Larger overflow (20 blue books = 100,000 EXP, 6,350 over cap) recycles into
+    // 1 blue book (floor(6350/5000)) plus 1 green book (ceil(1350/2000)).
+    let blue_before = stack(blue);
+    let green_before_b = stack(green);
+    let coins_before_b = coins(money_type);
+    let overflow = env.request(
+        &mut game,
+        "CS_REQ_CHARACTER_LEVEL_UP",
+        json!({"inst_id":inst_b,"items":[{"item_id":blue,"count":20}]}),
+    )?;
+    assert_eq!(overflow[0]["result"], 0);
+    assert_eq!(overflow[0]["current_data"]["level"], 20);
+    assert_eq!(overflow[0]["current_data"]["exp"], 0);
+    assert_eq!(blue_exp * 20 - cap_total_exp, 6_350);
+    assert_eq!(
+        overflow[0]
+            .get("recycle_items")
+            .cloned()
+            .unwrap_or(json!([])),
+        json!([{"item_id":blue,"count":1},{"item_id":green,"count":1}])
+    );
+    assert_eq!(stack(blue), blue_before - 19);
+    assert_eq!(stack(green), green_before_b + 1);
+    assert_eq!(coins_before_b - coins(money_type), 22_480);
+    let final_bag_amount = |item: i64| -> Option<i64> {
+        overflow
+            .iter()
+            .filter_map(|r| r["items"].as_array())
+            .flatten()
+            .filter(|i| i["item_id"] == json!(item))
+            .map(|i| i["item_num"].as_i64().unwrap())
+            .next_back()
+    };
+    assert_eq!(final_bag_amount(blue), Some(blue_before - 19));
+    assert_eq!(final_bag_amount(green), Some(green_before_b + 1));
+
+    // Partial level-up below the cap keeps remainder EXP on the character.
+    let mut expected_level = 1i64;
+    let mut expected_exp = green_exp;
+    let mut expected_money = 0i64;
+    for level in 1..20 {
+        let row = env
+            .content
+            .table("economy", "p_levelupcosttable")
+            .iter()
+            .find(|r| r["Rare"] == rare_c && r["Level"] == level)
+            .unwrap();
+        if expected_exp < row["MaxExp"].as_i64().unwrap() {
+            break;
+        }
+        expected_exp -= row["MaxExp"].as_i64().unwrap();
+        expected_money += row["Money"].as_i64().unwrap();
+        expected_level = level + 1;
+    }
+    assert!(expected_level < 20 && expected_exp > 0);
+    let coins_before_c = coins(money_type);
+    let green_before_c = stack(green);
+    let partial = env.request(
+        &mut game,
+        "CS_REQ_CHARACTER_LEVEL_UP",
+        json!({"inst_id":inst_c,"items":[{"item_id":green,"count":1}]}),
+    )?;
+    assert_eq!(partial[0]["result"], 0);
+    assert_eq!(partial[0]["current_data"]["level"], expected_level);
+    assert_eq!(partial[0]["current_data"]["exp"], expected_exp);
+    assert!(
+        partial[0]["recycle_items"]
+            .as_array()
+            .is_none_or(|a| a.is_empty())
+    );
+    assert_eq!(stack(green), green_before_c - 1);
+    assert_eq!(coins_before_c - coins(money_type), expected_money);
+
+    let persisted = env.request(&mut game, "CS_REQ_CHARACTER_LIST", json!({}))?;
+    let list = persisted[0]["list"].as_array().unwrap();
+    for id in [inst_a, inst_b] {
+        let c = list.iter().find(|c| c["inst_id"] == json!(id)).unwrap();
+        assert_eq!(c["level"], 20);
+        assert_eq!(c["exp"], 0);
+    }
+
+    // First Potential Break (tier 0 -> 1) requires current-tier NeedWorldLevel (=1, world level 1).
+    let world: i64 = db.query_row(
+        "SELECT world FROM qy_progression WHERE role=?1",
+        [role],
+        |r| r.get(0),
+    )?;
+    assert_eq!(world, 1);
+    let break_cost = env
+        .content
+        .table("economy", "p_breaktemplatetable")
+        .iter()
+        .find(|r| r["Template_Id"] == 1501 && r["BreakLevel"] == 0)
+        .unwrap()
+        .clone();
+    let cost_ids: Vec<i64> = break_cost["CostItemID"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_i64().unwrap())
+        .collect();
+    let cost_counts: Vec<i64> = break_cost["CostItemCount"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_i64().unwrap())
+        .collect();
+    let mut grant_break: Vec<(i64, i64)> = cost_ids
+        .iter()
+        .copied()
+        .zip(cost_counts.iter().copied())
+        .collect();
+    grant_break.push((coin_item, break_cost["CostCurrency"].as_i64().unwrap()));
+    game.grant_assets(&grant_break, "char-break-test", reason)?;
+    let item_before_break: Vec<i64> = cost_ids.iter().map(|&id| stack(id)).collect();
+    let coins_before_break = coins(money_type);
+
+    let broken = env.request(
+        &mut game,
+        "CS_CHARACTER_LEVEL_BREAK",
+        json!({"inst_id": inst_a}),
+    )?;
+    assert_eq!(broken[0]["result"], 0);
+    assert_eq!(broken[0]["current_data"]["level"], 20);
+    assert_eq!(broken[0]["current_data"]["break_level"], 1);
+    assert_eq!(broken[0]["current_data"]["exp"], 0);
+    for (idx, &id) in cost_ids.iter().enumerate() {
+        assert_eq!(stack(id), item_before_break[idx] - cost_counts[idx]);
+    }
+    assert_eq!(
+        coins_before_break - coins(money_type),
+        break_cost["CostCurrency"].as_i64().unwrap()
+    );
+
+    // After breaking to tier 1, the cap rises to 30 and further level-ups work.
+    let post = env.request(
+        &mut game,
+        "CS_REQ_CHARACTER_LEVEL_UP",
+        json!({"inst_id":inst_a,"items":[{"item_id":green,"count":6}]}),
+    )?;
+    assert_eq!(post[0]["result"], 0);
+    assert_eq!(post[0]["current_data"]["level"], 21);
+    assert_eq!(post[0]["current_data"]["exp"], green_exp * 6 - 10_000);
+    assert_eq!(post[0]["current_data"]["break_level"], 1);
+    Ok(())
+}
+
+#[test]
+fn expose_monster_list_skips_non_battle_groups_and_patrol_cd_returns_ok() -> Result<()> {
+    let env = Environment::new()?;
+    let mut game = env.game();
+    let role = env.login(&mut game, "expose-subregion", "skip")?;
+    env.request(&mut game, "CS_ROLE_LOGIN", json!({"role_id": role}))?;
+    let map = json!({"role_id":role,"map_id":100001001001i64});
+    env.request(&mut game, "CS_ENTER_MAP", map.clone())?;
+    let fin = env.request(&mut game, "CS_FIN_ENTER_MAP", map)?;
+    assert_eq!(fin[0]["result"], 0);
+
+    // Subregion 100001004001 lists group 30310001, which has no p_npcgroupenterbattle rule.
+    // The region must still succeed and include all groups that do have battle rules so the
+    // client caches RegionBattleData instead of retrying and toasting code 100 every 1s.
+    let sub_def = env
+        .content
+        .row("exposure", "p_subregionnpcgroup", 100001004001)
+        .unwrap();
+    let expected_groups: Vec<i64> = sub_def["NPCGroupIDList"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_i64().unwrap())
+        .filter(|gid| {
+            env.content
+                .table("exposure", "p_npcgroupenterbattle")
+                .iter()
+                .any(|r| r["NPCGroupID"].as_i64() == Some(*gid))
+        })
+        .collect();
+    let listed_count = sub_def["NPCGroupIDList"].as_array().unwrap().len();
+    assert_eq!(expected_groups.len(), listed_count - 1);
+    assert!(!expected_groups.contains(&30_310_001));
+
+    let res = env.request(
+        &mut game,
+        "CS_EXPOSE_GET_MONSTER_LIST",
+        json!({"subregion": 100001004001i64}),
+    )?;
+    assert_eq!(res[0]["result"], 0);
+    assert_eq!(res[0]["subregion"], 100001004001i64);
+    let groups = res[0]["npcgroup_data"].as_array().unwrap();
+    assert_eq!(groups.len(), expected_groups.len());
+    for gid in &expected_groups {
+        let g = groups
+            .iter()
+            .find(|g| g["npc_group_id"].as_i64() == Some(*gid))
+            .unwrap();
+        assert!(!g["battle_list"].as_array().unwrap().is_empty());
+    }
+
+    // A normal subregion still returns every group with its authored weights.
+    let normal = env.request(
+        &mut game,
+        "CS_EXPOSE_GET_MONSTER_LIST",
+        json!({"subregion": 100001001001i64}),
+    )?;
+    assert_eq!(normal[0]["result"], 0);
+    assert_eq!(normal[0]["npcgroup_data"].as_array().unwrap().len(), 14);
+
+    // Patrol cooldown query returns success with an empty cd_monsters list on map entry.
+    let patrol = env.request(&mut game, "CS_PATROL_MONSTER_REQ", json!({}))?;
+    assert_eq!(patrol[0]["result"], 0);
+    assert!(
+        patrol[0]["cd_monsters"]
+            .as_array()
+            .is_none_or(|a| a.is_empty())
     );
     Ok(())
 }

@@ -1,6 +1,6 @@
 {
   "client_sha256": "a100d60c3fd46452060778bcb6931c290382a3a83080717ee4e717eebcda0b45",
-  "rules_sha256": "570549517a8a9ba65e833e9cfa68548acdefa4fce02ace7ee541bdbeee87d847",
+  "rules_sha256": "258e0e4b58b65370f3fd7ddbc074418a1bbe783b997b7b06de180ecf83d234ca",
   "source_sha256": {
     "p_taskactions_questmain": "5f85b4747c3d1698614cf100a8655774419442a7574f468b10fcc5b71d8e267e",
     "p_taskslist_questmain": "cb023532bd3a40a36384d8a58d7e1fb6569cd75a043f8dc8a7b19f0d1e94f3e0",

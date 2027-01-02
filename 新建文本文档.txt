@@ -1,0 +1,11 @@
+# 1) 编译客户端适配器，生成 client_bridge\package 或 scripts 约定的 package\
+.\Build-ClientBridge.cmd
+
+# 2) 只读校验安装包的 79 个归档哈希，不复制游戏资源
+.\Prepare-ClientContent.cmd installed --install "<游戏目录>" --check-only
+
+# 3) 生成私有清单与密钥（有私有 catalog 时）
+.\Prepare-ClientContent.cmd resources --install "<游戏目录>" --keyring "<private catalog.json>"
+
+# 4) 启动服务端后，用适配器启动客户端
+.\Start-Private-Client.cmd -GameDirectory "<游戏目录>"

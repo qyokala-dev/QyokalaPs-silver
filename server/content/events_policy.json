@@ -5,5 +5,5 @@
   "permanent_task_activities": true,
   "sign_in": "One attendance day per observed local calendar date, without catch-up for absent dates.",
   "duplicate_character": "One authored awakening item per duplicate character reward.",
-  "abyss_schedule": "Authored date strings interpreted at the configured local UTC offset. Read-only challenge preview; combat and rewards remain unavailable."
+  "abyss_schedule": "Authored date strings interpreted at the configured local UTC offset. Abyss entry, room progress, layer settlement, stars and star-tier rewards use these windows and authored target-task cost times."
 }

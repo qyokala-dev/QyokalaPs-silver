@@ -1,6 +1,14 @@
 use super::economy::{RuleViolation, check, numbers};
 use super::*;
 use rusqlite::params;
+// p_shopgoodstable rows carry ItemNum; buff-shop rows describe a single serving.
+fn unit_amount(row: &Value) -> i64 {
+    if row.get("ItemNum").is_some() {
+        i(row, "ItemNum")
+    } else {
+        1
+    }
+}
 impl Game {
     fn shop_rows(&self, id: i64) -> Vec<&Value> {
         let Some(shop) = rows(&self.content.systems["tables"], "p_shoptable")
@@ -10,7 +18,13 @@ impl Game {
             return vec![];
         };
         let groups = numbers(shop, "GoodsGroupArray");
-        let mut goods = rows(&self.content.systems["tables"], "p_shopgoodstable")
+        // ShopType Buff (1) goods live in p_shopbufftable; Item (2) shops use p_shopgoodstable.
+        let table = if i(shop, "Type") == 1 {
+            "p_shopbufftable"
+        } else {
+            "p_shopgoodstable"
+        };
+        let mut goods = rows(&self.content.systems["tables"], table)
             .iter()
             .filter(|r| groups.contains(&i(r, "Group")))
             .collect::<Vec<_>>();
@@ -23,16 +37,35 @@ impl Game {
             .any(|r| {
                 i(r, "ID") == id
                     && i(r, "UnlockCondition") == 0
-                    && !flag(r, "NeedDecSatiety")
+                    // Authored buff shops carry NeedDecSatiety; satiety is not modelled
+                    // here, so only the cooldown form stays gated.
+                    && (i(r, "Type") == 1 || !flag(r, "NeedDecSatiety"))
                     && i(r, "ElapsedTime") == 0
             })
+    }
+    pub(super) fn shop_has_goods(&self, shop: i64) -> bool {
+        !self.shop_rows(shop).is_empty()
+    }
+    pub(super) fn shop_purchased(&self, shop: i64) -> Result<bool> {
+        for row in self.shop_rows(shop) {
+            if !query(
+                self.db()?,
+                "SELECT 1 AS present FROM qy_shop_purchase WHERE role=?1 AND goods=?2 LIMIT 1",
+                params![self.role()?, i(row, "ID")],
+            )?
+            .is_empty()
+            {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
     fn shop_good_ready(&self, row: &Value) -> Result<bool> {
         if i(row, "LimitType") != 0
             || i(row, "TimeType") != 0
             || row["StartTime"].as_str().is_some_and(|s| !s.is_empty())
             || row["EndTime"].as_str().is_some_and(|s| !s.is_empty())
-            || i(row, "ItemNum") <= 0
+            || unit_amount(row) <= 0
             || i(row, "CostNum") < 0
             || self.content.item(i(row, "CostID")).is_none()
             || !self.supports_item(i(row, "ItemID"))
@@ -103,7 +136,7 @@ impl Game {
         }
         let shop = i(r, "shop_id");
         let goods = rows(r, "goods");
-        let result=self.economic_tx(||{check(self.shop_ready(shop)&&(1..=64).contains(&goods.len())&&goods.iter().map(|g|i(g,"id")).collect::<HashSet<_>>().len()==goods.len()&&goods.iter().all(|g|(1..=1000).contains(&i(g,"num"))),"Shop purchase invalid")?;let available=self.shop_rows(shop);let mut changes=Vec::new();for g in goods{let d=available.iter().find(|d|i(d,"ID")==i(g,"id")).ok_or_else(||RuleViolation("Goods unavailable in this shop".into()))?;check(self.shop_good_ready(d)?,"Shop schedule or goods rules unavailable")?;let count=i(g,"num");let cost=i(d,"CostNum").checked_mul(count).context("Shop cost overflow")?;let amount=i(d,"ItemNum").checked_mul(count).context("Shop amount overflow")?;let costs=if cost>0{vec![(i(d,"CostID"),cost)]}else{vec![]};changes.extend(self.exchange(&costs,&[(i(d,"ItemID"),amount)],&format!("shop:{shop}:{}",i(d,"ID")),self.content.enum_value("EnmItemReason","ENM_ITEM_CHANGE_SHOP_BUY")?)?);self.db()?.execute("INSERT INTO qy_shop_purchase VALUES(?1,?2,'permanent',?3) ON CONFLICT(role,goods,period) DO UPDATE SET count=count+excluded.count",params![self.role()?,i(d,"ID"),count])?;}let mut out=vec![self.r("SC_SHOP_BUY",json!({"result":0,"shop_id":shop,"goods":goods}))?];out.extend(self.batch(changes)?);Ok(out)});
+        let result=self.economic_tx(||{check(self.shop_ready(shop)&&(1..=64).contains(&goods.len())&&goods.iter().map(|g|i(g,"id")).collect::<HashSet<_>>().len()==goods.len()&&goods.iter().all(|g|(1..=1000).contains(&i(g,"num"))),"Shop purchase invalid")?;let available=self.shop_rows(shop);let mut changes=Vec::new();for g in goods{let d=available.iter().find(|d|i(d,"ID")==i(g,"id")).ok_or_else(||RuleViolation("Goods unavailable in this shop".into()))?;check(self.shop_good_ready(d)?,"Shop schedule or goods rules unavailable")?;let count=i(g,"num");let cost=i(d,"CostNum").checked_mul(count).context("Shop cost overflow")?;let amount=unit_amount(d).checked_mul(count).context("Shop amount overflow")?;let costs=if cost>0{vec![(i(d,"CostID"),cost)]}else{vec![]};changes.extend(self.exchange(&costs,&[(i(d,"ItemID"),amount)],&format!("shop:{shop}:{}",i(d,"ID")),self.content.enum_value("EnmItemReason","ENM_ITEM_CHANGE_SHOP_BUY")?)?);self.db()?.execute("INSERT INTO qy_shop_purchase VALUES(?1,?2,'permanent',?3) ON CONFLICT(role,goods,period) DO UPDATE SET count=count+excluded.count",params![self.role()?,i(d,"ID"),count])?;}let mut out=vec![self.r("SC_SHOP_BUY",json!({"result":0,"shop_id":shop,"goods":goods}))?];out.extend(self.batch(changes)?);Ok(out)});
         Ok(Some(self.economic_result(
             result,
             "SC_SHOP_BUY",

@@ -30,12 +30,6 @@ impl Game {
         let Some(response) = self.content.contracts["pairs"][name].as_str() else {
             return Ok(None);
         };
-        if name == "CS_FOLLOW_REWARD_REQ" {
-            return Ok(Some(vec![self.r(
-                response,
-                json!({"result":self.catalog().code("ENM_TEXT_CMD_FORBIDDEN_BY_SERVER")?}),
-            )?]));
-        }
         let descriptor = &self.catalog().messages[self
             .catalog()
             .command_type(self.catalog().ids[response])?
@@ -58,7 +52,7 @@ impl Game {
                 v["material_switch_state"] = json!(false);
             }
             "SC_BIG_MONTH_CARD_PERIOD_RSP" => v["period"] = json!({}),
-            "SC_LOCK_PICKING_DATA_RSP" | "SC_BLINDBOX_ACTIVITY_DATA_RSP" => v["info"] = json!({}),
+            "SC_BLINDBOX_ACTIVITY_DATA_RSP" => v["info"] = json!({}),
             "SC_WANTED_GEM_CHAIN_RSP" => v["gem_chain"] = json!({}),
             "SC_FRIEND_SETTING_LIST_RSP" => {
                 let mut settings = Vec::new();

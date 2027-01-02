@@ -149,16 +149,19 @@ fn usernames_have_separate_saves_and_persist_tutorial_choice() -> Result<()> {
             .get::<_, i64>(0))?,
         11002
     );
-    for table in [
-        "qy_wallet",
-        "qy_equipment",
-        "qy_motive",
-        "offline_inventory",
+    // Skip profiles receive the two skipped checkpoint rewards: currency rows
+    // (coins and bound diamonds) plus the materials from both fixed drops.
+    for (table, expected) in [
+        ("qy_wallet", 2),
+        ("qy_equipment", 0),
+        ("qy_motive", 0),
+        ("offline_inventory", 2),
     ] {
         assert_eq!(
             b_db.query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r
                 .get::<_, i64>(0))?,
-            0
+            expected,
+            "{table}"
         );
     }
     drop(a_db);
@@ -172,7 +175,7 @@ fn usernames_have_separate_saves_and_persist_tutorial_choice() -> Result<()> {
     assert_eq!(
         other.query_row("SELECT count(*) FROM offline_inventory", [], |r| r
             .get::<_, i64>(0))?,
-        0
+        2
     );
     drop(db);
     drop(other);
@@ -268,6 +271,8 @@ async fn http_login_has_one_start_action_and_private_cookie() -> Result<()> {
     let app = App {
         experimental_gate: None,
         accounts: Arc::new(store(&temp)),
+        content: None,
+        icons_root: None,
         http_port: 31280,
 
         hash_capacity: Arc::new(tokio::sync::Semaphore::new(2)),
@@ -350,6 +355,121 @@ async fn http_login_has_one_start_action_and_private_cookie() -> Result<()> {
         )
         .await?;
     assert_eq!(not_ready.status(), StatusCode::SERVICE_UNAVAILABLE);
+    Ok(())
+}
+
+#[test]
+fn existing_v12_profiles_receive_additive_collection_and_memoir_tables() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let accounts = store(&dir);
+    let login = accounts.login("additive-tables", "test-password", TutorialMode::Skip)?;
+    {
+        let db = accounts.profile(&login.account)?;
+        for table in [
+            "qy_collection",
+            "qy_affinity_memoir",
+            "qy_affinity_event_limit",
+            "qy_affinity_event_day",
+        ] {
+            db.execute(&format!("DROP TABLE IF EXISTS {table}"), [])?;
+        }
+        let version: i64 = db.pragma_query_value(None, "user_version", |r| r.get(0))?;
+        assert_eq!(version, 12);
+    }
+    // Re-login opens the existing v12 profile and runs additive migrations without wiping progress.
+    accounts.login("additive-tables", "test-password", TutorialMode::Skip)?;
+    let db = accounts.profile(&login.account)?;
+    for table in [
+        "qy_collection",
+        "qy_affinity_memoir",
+        "qy_affinity_event_limit",
+        "qy_affinity_event_day",
+    ] {
+        let present: bool = db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name=?1)",
+            [table],
+            |r| r.get(0),
+        )?;
+        assert!(present, "{table} missing after v12 migration");
+    }
+    Ok(())
+}
+
+#[test]
+fn legacy_skip_ungranted_receipts_backfill_once_and_are_idempotent() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let accounts = store(&dir);
+    let login = accounts.login("legacy-skip", "test-password", TutorialMode::Skip)?;
+    {
+        let db = accounts.profile(&login.account)?;
+        db.execute(
+            "UPDATE qy_reward_receipt SET detail='Local skip checkpoint; no quest reward imported or granted' WHERE source='quest:1:10001'",
+            [],
+        )?;
+        db.execute(
+            "DELETE FROM qy_reward_receipt WHERE source='quest:1:11001'",
+            [],
+        )?;
+        db.execute("DELETE FROM offline_inventory", [])?;
+        db.execute("UPDATE qy_wallet SET amount=0", [])?;
+        db.execute("UPDATE qy_progression SET level=1, exp=0", [])?;
+    }
+
+    accounts.login("legacy-skip", "test-password", TutorialMode::Skip)?;
+    let snapshot = |accounts: &Accounts| -> Result<(i64, i64, i64, i64, i64, i64)> {
+        let db = accounts.profile(&login.account)?;
+        let coin1: i64 = db.query_row("SELECT amount FROM qy_wallet WHERE type=1", [], |r| {
+            r.get(0)
+        })?;
+        let coin3: i64 = db.query_row("SELECT amount FROM qy_wallet WHERE type=3", [], |r| {
+            r.get(0)
+        })?;
+        let item_a: i64 = db.query_row(
+            "SELECT COALESCE(SUM(count),0) FROM offline_inventory WHERE item=11201003",
+            [],
+            |r| r.get(0),
+        )?;
+        let item_b: i64 = db.query_row(
+            "SELECT COALESCE(SUM(count),0) FROM offline_inventory WHERE item=12240001",
+            [],
+            |r| r.get(0),
+        )?;
+        let level: i64 = db.query_row("SELECT level FROM qy_progression", [], |r| r.get(0))?;
+        let exp: i64 = db.query_row("SELECT exp FROM qy_progression", [], |r| r.get(0))?;
+        Ok((coin1, coin3, item_a, item_b, level, exp))
+    };
+
+    let first = snapshot(&accounts)?;
+    assert_eq!(first.0, 80000, "two skipped 40000 coin drops");
+    assert_eq!(first.1, 100, "two skipped 50 bound-diamond drops");
+    assert_eq!(first.2, 10, "two skipped 5x 11201003 drops");
+    assert_eq!(first.3, 10, "two skipped 5x 12240001 drops");
+    assert!(first.4 > 1, "team level increases from authored team exp");
+
+    {
+        let db = accounts.profile(&login.account)?;
+        let details: Vec<String> = {
+            let mut stmt = db
+                .prepare("SELECT detail FROM qy_reward_receipt WHERE source IN ('quest:1:10001','quest:1:11001') ORDER BY source")?;
+            let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+            let mut out = Vec::new();
+            for r in rows {
+                out.push(r?);
+            }
+            out
+        };
+        assert_eq!(details.len(), 2);
+        for d in details {
+            assert_eq!(d, "Local skip checkpoint; reward granted for skipped task");
+        }
+    }
+
+    accounts.login("legacy-skip", "test-password", TutorialMode::Skip)?;
+    assert_eq!(
+        snapshot(&accounts)?,
+        first,
+        "second migration must not double-grant"
+    );
     Ok(())
 }
 

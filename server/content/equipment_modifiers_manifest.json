@@ -1,0 +1,47 @@
+{
+  "client_sha256": "A100D60C3FD46452060778BCB6931C290382A3A83080717EE4E717EEBCDA0B45",
+  "equipment_modifiers_sha256": "19c3b39eb9cd39ba5b5780eeeb1e4aa17f3e42513d245a024de3b4dc839f93be",
+  "scope": "Authored refine curves, main-equipment enchant values and per-equipment sub-attribute descriptors for worn equipment modifiers; derived from p_mainequipmentrefinetable, p_mainequipmentenchanttable, p_mainequipmentenchantlvtable, p_subequipmenttable, p_subequipmentattrgrouptable, p_subequipmentattrscaletable, p_mainequipmenttable, c_battleattributetable and DataEnumTypeConfig.Attr_Enum",
+  "sources": [
+    {
+      "table": "p_mainequipmentrefinetable",
+      "rows": 42,
+      "source_json_sha256": "2e123c6d621a19e678244bcf5e4fe436bb6e8627819db66eb97597e60b10dd03"
+    },
+    {
+      "table": "p_mainequipmentenchanttable",
+      "rows": 22,
+      "source_json_sha256": "429d3d8ce25d1c72bfcd19d09c0ec983583ef1a80267a247794f1d9028e0eddb"
+    },
+    {
+      "table": "p_mainequipmentenchantlvtable",
+      "rows": 8,
+      "source_json_sha256": "35a5e06443c1d8e3c7711d8c1ec01b5d8d8b8d3f1feb8c875643409853da67b4"
+    },
+    {
+      "table": "p_subequipmenttable",
+      "rows": 1280,
+      "source_json_sha256": "3a9478d79b543492bd1eb53072417e044838d0107f5c564d1841209f88687583"
+    },
+    {
+      "table": "p_subequipmentattrgrouptable",
+      "rows": 448,
+      "source_json_sha256": "259a02241a9e2fe6192ad7f022c0c4a69bd68d80b2b58920a0cbfaffc390cb70"
+    },
+    {
+      "table": "p_subequipmentattrscaletable",
+      "rows": 75,
+      "source_json_sha256": "419ad3fd096c5357851bd2f12940a4faf402850fff9a228cb937fba957f350cc"
+    },
+    {
+      "table": "p_mainequipmenttable",
+      "rows": 175,
+      "source_json_sha256": "f595843c46a9bae8dfce4d2f3d6931086131e67050a1cbccf73f572b0412304b"
+    },
+    {
+      "table": "c_battleattributetable",
+      "rows": 305,
+      "source_json_sha256": "9ef7167d351928e7159151351270f3165946fd0f79b4836672f9f7576cb96a5a"
+    }
+  ]
+}

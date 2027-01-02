@@ -64,6 +64,20 @@ The native screen currently uses **Online Login**. Plain usernames select
 Play; an account created with `QY1|skip|username` selects the local city/guide
 skip policy. Existing account modes and saves are preserved.
 
+The adapter validates every archive of
+`client_bridge/package/Qyokala.InstalledContent.tsv` against the install
+before it installs its hooks. When the launcher removes patch archives, that
+manifest no longer matches the disk and the start fails with
+`Bridge did not validate native hooks` and a `cannot make canonical path`
+entry in `%LOCALAPPDATA%\QyokalaPS\ClientBridge\Logs\*.jsonl`.
+`Start-Private-Client.cmd` now refreshes the manifest before it launches:
+removed archives are dropped and archives whose size or last-write time
+changed are rehashed, so the recorded size, SHA-256 and timestamp describe the
+current install. The portable package carries its own copy of the manifest and
+of `Qyokala.ResourcePreparation.json`; its launcher refreshes both when the
+archives changed and no private keyring is configured, and reports
+`内容清单新鲜度 OK` when the manifest matches the install.
+
 ## Logs and interpretation
 
 ```powershell

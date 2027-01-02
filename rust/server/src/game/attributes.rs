@@ -21,6 +21,16 @@ impl OwnedAttributes {
             .map(|(_, level, tier)| (*level, *tier))
             .max()
     }
+    /// The attribute profile of a character at one level. The lowest break
+    /// level of that level is used because a temporary character carries no
+    /// breakthrough of its own.
+    pub fn character_profile_at(&self, character: i64, level: i64) -> Option<(i64, i64)> {
+        self.characters
+            .iter()
+            .filter(|((id, l, _), _)| *id == character && *l == level)
+            .min_by_key(|((_, _, tier), _)| *tier)
+            .map(|((_, level, tier), _)| (*level, *tier))
+    }
     pub fn load(data: &Path) -> Result<Self> {
         let bytes = std::fs::read(data.join("content/owned_attributes.json"))?;
         ensure!(

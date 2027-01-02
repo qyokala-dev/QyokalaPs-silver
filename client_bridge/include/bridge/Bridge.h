@@ -16,7 +16,7 @@ using GetIni = FString* (__fastcall*)(FString*, FString*, FString*, FString*, st
 using GetEndpoint = FString* (__fastcall*)(FString*, FString*, bool, FString*, bool);
 using AssignWide = FString* (__fastcall*)(FString*, const wchar_t*);
 struct Bindings { GetIni get_ini; GetEndpoint get_endpoint; AssignWide assign; };
-struct Config { std::uint16_t http_port = 31280; std::wstring endpoint = L"http://127.0.0.1:31280/query_client_url"; };
+struct Config { std::uint16_t http_port = 31280; std::wstring endpoint = L"http://127.0.0.1:31280/query_client_url"; std::wstring display_version; };
 struct Counters { std::atomic<std::uint64_t> ini_calls{0}, ini_overrides{0}, endpoint_calls{0}, endpoint_overrides{0}, rejected_reads{0}; };
 enum class State : std::uint32_t { loading = 0, rejected = 1, hooks_ready = 2 };
 
@@ -46,6 +46,7 @@ bool ReadMemory(const void* source, void* destination, std::size_t bytes) noexce
 bool ReadString(const FString* source, std::array<wchar_t, 256>& output) noexcept;
 bool Equal(std::wstring_view a, std::wstring_view b) noexcept;
 const wchar_t* IniOverride(std::wstring_view file, std::wstring_view section, std::wstring_view key, std::int32_t directory) noexcept;
+void SetDisplayVersion(std::wstring_view value) noexcept;
 Config ReadConfig(const std::filesystem::path& ini);
 void OpenLog();
 void InstallBootstrapTrace();

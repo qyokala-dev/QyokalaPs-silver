@@ -1,0 +1,33 @@
+{
+  "client_sha256": "a100d60c3fd46452060778bcb6931c290382a3a83080717ee4e717eebcda0b45",
+  "dungeons_sha256": "2cf3f1279e5d057ea419cc3d082f2e17ccb612aca5cc055e8792c772120c2605",
+  "scope": "Build-matched repeatable dungeon definitions from P_RepeatableDungeonsTable, P_DungeonsTypeTable, P_RepeatableDungeonsGroupTable and the client group visibility table; actual dungeon reward rows come from the authored S_DropTable reference table referenced by P_DropTable_System.",
+  "sources": [
+    {
+      "table": "p_repeatabledungeonstable",
+      "rows": 221,
+      "source_json_sha256": "452a0a5fdebf44c6bf64502e574d4b7a45a10709bfc6bcf229ff912d425203d7"
+    },
+    {
+      "table": "p_dungeonstypetable",
+      "rows": 19,
+      "source_json_sha256": "65ef8c44be9f97d6fb0007802251ab19f0e00ccdf52d3fcc7c4cf477833fea50"
+    },
+    {
+      "table": "p_repeatabledungeonsgrouptable",
+      "rows": 38,
+      "source_json_sha256": "1d886a44e8f959bed39481256b2c69deeb7da956c957db7a3dd1292431eee88b"
+    },
+    {
+      "table": "c_repeatabledungeonsgrouptable",
+      "rows": 37,
+      "source_json_sha256": "72c4bcc55ce5314a718430646b4bf5f016838cc50a1c733cf133557d26c8fe54"
+    },
+    {
+      "table": "s_droptable",
+      "rows": 764,
+      "source_json_sha256": "b234b45ba5e1080fd351e4b3bf1a8432b7ecd86b360da798f1823060396327a9",
+      "selection": "DropID in dungeon RewardDrop/FirstPassRewardDrop"
+    }
+  ]
+}

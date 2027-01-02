@@ -37,6 +37,12 @@ impl Game {
             return Ok(vec![]);
         }
         let mut output = Vec::new();
+        if !self.unlock_conditions()?.is_empty() {
+            output.push(self.r(
+                "SC_UNLOCK_CONDITION_UPDATE_NTF",
+                json!({"unlock_condition_list": self.unlocks("condition")?}),
+            )?);
+        }
         if let Some(previous) = &self.menu.newbie {
             let data = self.newbie_data()?;
             let changed = |row: &Value, list: &str, id: &str, fields: &[&str]| {

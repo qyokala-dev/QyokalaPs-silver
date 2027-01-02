@@ -17,7 +17,7 @@ in [validation evidence](VALIDATION.md); unknown systems are not marked complete
 | Menu | Backend behavior | Remaining work |
 | --- | --- | --- |
 | City Events | Fifteen authored entries under local availability; persistent sign-in attendance and supported milestone rewards, including the day-7 vehicle skin. | Official calendars, timed resets and unknown objective predicates. See [City Events](CITY-EVENTS.md). |
-| Agenda | Native Abyss preview with three definitions and 24 unplayed layers, plus existing dungeon snapshots. | Challenge combat, star settlement, daily mission generation and full dungeon progression. |
+| Agenda | Native Abyss info/entry/progress/finish/star awards, repeatable dungeon full data/entry/finish/replay/select/sweep/group unlock, plus existing snapshots. | Daily mission generation and client-verified battle outcomes. |
 | Characters | Owned characters, growth, equipment, costumes, talents, constellations and [Motive progression](DUPLICATES.md): Amplify, matching-copy refinement, breakthrough/skin and base-card decomposition. | Verify individual gameplay effects and UI flows; developed-card settlement and equipment progression remain incomplete. |
 | Partners | Saved teams, names and member changes. | User verification of this menu in the staged build. |
 | City Affairs | Empty intel-center initialization. | Intel acquisition, risk, income and progression. |

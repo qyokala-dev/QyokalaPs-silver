@@ -1,24 +1,32 @@
+mod abyss;
 mod administration;
 mod affinity;
+mod affinity_interaction;
 pub mod attributes;
 mod battle;
 pub mod battle_codec;
+mod buffs;
 mod cases;
 mod characters;
 mod clock;
 mod collectibles;
+mod collection;
+pub mod console;
 pub mod content;
+mod dungeons;
 mod economy;
 mod economy_operations;
 mod equipment;
 mod events;
 mod features;
+mod follow;
 pub mod gacha;
 mod graphic_guides;
 mod guides;
 mod letters;
 mod milestones;
 pub mod motives;
+mod npcs;
 mod progression;
 mod quest_actions;
 mod quests;
@@ -34,6 +42,7 @@ mod tests;
 mod traits;
 mod travel;
 mod vehicles;
+mod wanted;
 mod world;
 mod world_skills;
 use crate::{
@@ -72,6 +81,7 @@ pub struct Game {
     account: Option<Account>,
     db: Option<Connection>,
     phase: Phase,
+    registered: bool,
     map: i64,
     vars: HashMap<(i64, i64, i64), i64>,
     unsupported: HashSet<String>,
@@ -80,6 +90,15 @@ pub struct Game {
     temporary: temporary_teams::TemporaryState,
     travel: travel::TravelState,
     menu: milestones::MenuState,
+}
+impl Drop for Game {
+    fn drop(&mut self) {
+        if self.registered
+            && let Some(account) = self.account.as_ref()
+        {
+            self.accounts.unregister_online(account.id);
+        }
+    }
 }
 impl Game {
     pub fn new(
@@ -97,6 +116,7 @@ impl Game {
             account: None,
             db: None,
             phase: Phase::Connected,
+            registered: false,
             map: 0,
             vars: HashMap::new(),
             unsupported: HashSet::new(),
@@ -199,6 +219,8 @@ impl Game {
                 let reply=self.r("SC_ACCOUNT_LOGIN",json!({"result":0,"connect_identify_id":connection,"world_id":1,"timestamp":crate::now(),"userid":account.username,"brief_role":{"role_id":account.role_id}}))?;
                 tracing::info!(event="GAME_ACCOUNT_BOUND",account_id=account.id,role=account.role_id,connection,tutorial=?account.tutorial);
                 self.db = Some(db);
+                let account_id = account.id;
+                let username = account.username.clone();
                 self.account = Some(account);
                 self.map = map;
                 if let Err(e) = self.initialize_economy() {
@@ -208,6 +230,8 @@ impl Game {
                     return Err(e);
                 }
                 self.phase = Phase::Account;
+                self.accounts.register_online(account_id, &username);
+                self.registered = true;
                 Ok(vec![reply])
             }
             Err(e) => {
@@ -250,7 +274,19 @@ impl Game {
         if let Some(replies) = self.events(name, request)? {
             return Ok(replies);
         }
+        if let Some(replies) = self.dungeons(name, request)? {
+            return Ok(replies);
+        }
+        if let Some(replies) = self.abyss(name, request)? {
+            return Ok(replies);
+        }
+        if let Some(replies) = self.wanted(name, request)? {
+            return Ok(replies);
+        }
         if let Some(replies) = self.economy(name, request)? {
+            return Ok(replies);
+        }
+        if let Some(replies) = self.buffs(name, request)? {
             return Ok(replies);
         }
         if let Some(replies) = self.wear(name, request)? {
@@ -266,6 +302,9 @@ impl Game {
             return Ok(replies);
         }
         if let Some(replies) = self.collectibles(name, request)? {
+            return Ok(replies);
+        }
+        if let Some(replies) = self.collection(name, request)? {
             return Ok(replies);
         }
         if let Some(replies) = self.store(name, request)? {
@@ -304,6 +343,9 @@ impl Game {
         if let Some(replies) = self.affinity(name, request)? {
             return Ok(replies);
         }
+        if let Some(replies) = self.follow(name, request)? {
+            return Ok(replies);
+        }
         if let Some(replies) = self.gacha(name, request)? {
             return Ok(replies);
         }
@@ -320,6 +362,9 @@ impl Game {
             return Ok(replies);
         }
         if let Some(replies) = self.world(name, request, connection, port)? {
+            return Ok(replies);
+        }
+        if let Some(replies) = self.npcs(name, request)? {
             return Ok(replies);
         }
         if let Some(replies) = self.feature_requests(name, request)? {

@@ -73,6 +73,12 @@
       "runtime_verified": false
     },
     {
+      "type": 27,
+      "operation": "wait_book_read",
+      "evidence": "Six authored rows name OpenBookUI collection-book items (c_collectionbookcontenttable ItemID 21700014-17, 21700063, 21700083); the client opens those books through the BookCollection UI instead of consuming them, and CS_URBAN_MEMORY_READ_BOOK_REQUEST persists the read receipt in qy_book_read that satisfies this wait. Zero-item rows in task 61039900 and non-book item 21800001 remain pending at runtime.",
+      "runtime_verified": false
+    },
+    {
       "type": 31,
       "operation": "select_savepoint",
       "evidence": "Parameters resolve to current savepoint identities, including selections authored before returning from parallel worlds. Ownership and selected savepoint persist by destination world.",
@@ -145,62 +151,65 @@
       "runtime_verified": false
     },
     {
+      "type": 51,
+      "operation": "wait_guide_complete",
+      "evidence": "All three authored values (20002 and 20003) identify p_guideplatformtable guides tracked by guide_steps; the client reports CS_ROOKIE_GUIDE_STEP_COMPLETE_REQ and the server persists completion in qy_guide_state, which satisfies this wait.",
+      "runtime_verified": false
+    },
+    {
+      "type": 52,
+      "operation": "wait_shop_purchase",
+      "evidence": "The sole authored row (1100304000, task 11003 step 11003040 'order at the counter') names shop 202, which p_shoptable marks Type 1 (Buff) with goods groups 1 and 4. Those groups exist only in p_shopbufftable (20100001-3, 20200001-3; items 21207001-3/21207010-12). The client's BuffShop UI queries CS_SHOP_GOODS / CS_SHOP_BUY, and a successful purchase persists qy_shop_purchase for the goods id. The action completes once any shop-202 goods row is recorded as purchased. The purchased buff items apply their authored outside buffs on grant because the client has no use button for them. ElapsedTime!=0 buff shops stay gated.",
+      "runtime_verified": false
+    },
+    {
       "type": 53,
       "operation": "grant_task_gift_quota",
       "evidence": "The authored character/count pair matches native TaskGiftQuotaEntry and the client tutorial checks this allowance before gifting. Quota is prepared at current-step activation, independently of character ownership; the attached client guide must still signal completion before the action progresses.",
       "runtime_verified": false
-    }
-  ],
-  "pending_rules": [
-    {
-      "type": 9,
-      "reason": "The sole parameter is legacy evidence 10001.0, absent from the current case-evidence catalog; the operation enum is unrecovered.",
-      "next_evidence": "Matching legacy case/evidence metadata and a native official response."
-    },
-    {
-      "type": 10,
-      "reason": "Paired legacy evidence action 10001.0 has no current definition or recovered operation semantics.",
-      "next_evidence": "Matching legacy evidence workflow and an official packet trace."
-    },
-    {
-      "type": 23,
-      "reason": "World-context parameters occur in 219 required actions, including world-100 values while running in world 212. Treating them as current-map equality would deadlock the authored chain.",
-      "next_evidence": "An official transition trace showing world context, return position and the optional mode flag."
-    },
-    {
-      "type": 27,
-      "reason": "Item and secondary IDs are present, but zero-item forms and the relationship to use, reading or decryption are unrecovered.",
-      "next_evidence": "A matching item-use/decryption completion request and official quest update."
-    },
-    {
-      "type": 28,
-      "reason": "The six IDs resolve to repeatable dungeon definitions, but the second parameter does not establish whether the action unlocks, counts or waits for completion.",
-      "next_evidence": "Official dungeon entry/completion and quest progress responses."
-    },
-    {
-      "type": 33,
-      "reason": "The only authored form has two zero parameters. No operation meaning can be inferred safely.",
-      "next_evidence": "Official behavior and packet trace for action 4100600100."
-    },
-    {
-      "type": 43,
-      "reason": "The sole zero-valued form before returning to the city does not identify a subsystem or native state field.",
-      "next_evidence": "Official behavior and packet trace for action 4100800200."
-    },
-    {
-      "type": 51,
-      "reason": "20002 and 20003 resolve to tutorial groups, but the action does not reveal whether it starts, completes, resets or waits for a guide.",
-      "next_evidence": "Official guide state before and after the matching quest action."
-    },
-    {
-      "type": 52,
-      "reason": "202 is a valid shop, but neither ownership nor a historic purchase proves the intended unlock/open/purchase predicate.",
-      "next_evidence": "Official shop and task responses during action 1100304000."
     },
     {
       "type": 54,
-      "reason": "The referenced quests exist, but the final boolean polarity and operation (activation, cancellation or completion) are unknown.",
-      "next_evidence": "Official processing/finished task snapshots for both boolean values."
+      "operation": "activate_quest",
+      "evidence": "All 86 authored rows target an existing task in the main namespace (param1, kind 1 in param2) with a 0/1 flag in param3. Wiki objective text at these steps describes starting the target task (70106/70107 -> 70100 'The Resurrection Mystery'; 70106 step 1 -> 70117 'Leave the Research Society'); flag 0 occurs only on hidden helper tasks (e.g. 80713, 80716, 81215, 80432), flag 1 on visible chapter tasks. Local semantics begin the target task only when absent and preserve an existing task; the flag is validated but not interpreted.",
+      "runtime_verified": false
+    },
+    {
+      "type": 9,
+      "operation": "grant_case_evidence",
+      "evidence": "The paired legacy actions of task 300301 follow the native case-evidence protocol: the first action grants the evidence and the paired action waits for the client to decrypt it (SC_CASE_NEW_EVIDENCE_NTF and CS_CASE_EVIDENCE_DECRYPTED). The only authored parameter is the legacy evidence 10001 written as '10001.0', which this build's p_caseevidencetable does not contain, so the grant stays pending instead of inventing an unlock.",
+      "runtime_verified": false
+    },
+    {
+      "type": 10,
+      "operation": "wait_case_evidence_decrypted",
+      "evidence": "The paired legacy action of task 300301 follows the type-9 grant and matches the native CS_CASE_EVIDENCE_DECRYPTED report that flips the stored evidence to decrypted. Completion requires the persisted decrypted flag; the legacy evidence 10001 is absent from this build, so the wait stays pending.",
+      "runtime_verified": false
+    },
+    {
+      "type": 23,
+      "operation": "wait_world_context",
+      "evidence": "Authored parameters are world identities (100 main city, 212/234/262/277/401/402 parallel or story worlds). The client compares the current world through the c_worlddata BelongWorldID grouping (SM_Common_WorldRegion:GetWorldBelong), so the local wait compares the same normalized world identity instead of the raw map column. 207 of the 219 authored rows are step fail conditions that roll a step back to its authored rollback_step_when_fail; the 33 rows whose second parameter selects an unrecovered mode stay unevaluated.",
+      "runtime_verified": false
+    },
+    {
+      "type": 28,
+      "operation": "wait_dungeon_victory",
+      "evidence": "The six authored rows reference P_RepeatableDungeonsTable 207004-207009 (WorldLevelBoss group 20700) with required completion count 1. CS_DUNGEONS_ENTER/FINISH persist per-dungeon victory counts in qy_dungeon_finish; the wait is satisfied once the recorded victory count reaches the authored parameter.",
+      "runtime_verified": false
+    },
+    {
+      "type": 33,
+      "operation": "wait_wanted_entry",
+      "evidence": "The authored row's zero parameters select no filter; the client enters Hilbert's Hotel through CS_ENTER_WANTED with a P_WantedPosterEntryTable id whose P_WantedPosterTable row uses WantedMode 2. The server records the entered entry in qy_wanted_entry and completes once an entered entry references a WantedMode 2 poster. Full roguelike step gameplay remains outside this wait.",
+      "runtime_verified": false
+    },
+    {
+      "type": 43,
+      "operation": "wait_abyss_victory",
+      "evidence": "The authored row's zero parameter selects no filter; the client binds completion to CS_REQ_ABYSS_FINISH with is_win after a thought experiment. The server records cleared layers in qy_abyss_clear from CS_REQ_ABYSS_FINISH and completes once any layer is passed.",
+      "runtime_verified": false
     }
-  ]
+  ],
+  "pending_rules": []
 }

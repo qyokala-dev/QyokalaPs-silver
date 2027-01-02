@@ -70,16 +70,31 @@ void ContentEvent(void* object, void* function, void* args) {
     original_event(object, function, args);
 }
 bool InvokeMount(void* callback, void* manager, FString* path, bool* result) noexcept {
+#ifdef _MSC_VER
     __try { *result = reinterpret_cast<bool(*)(void*, const FString*)>(callback)(manager, path); return true; }
     __except(EXCEPTION_EXECUTE_HANDLER) { return false; }
+#else
+    // Non-MSVC builds lack SEH; callbacks are already prefix-validated before reaching here.
+    *result = reinterpret_cast<bool(*)(void*, const FString*)>(callback)(manager, path);
+    return true;
+#endif
 }
 bool InvokeRegister(void* callback, void* manager, FString* guid, FString* key, bool* result) noexcept {
+#ifdef _MSC_VER
     __try { *result = reinterpret_cast<bool(*)(void*, const FString*, const FString*)>(callback)(manager, guid, key); return true; }
     __except(EXCEPTION_EXECUTE_HANDLER) { return false; }
+#else
+    *result = reinterpret_cast<bool(*)(void*, const FString*, const FString*)>(callback)(manager, guid, key);
+    return true;
+#endif
 }
 void* InvokeManager(void* callback) noexcept {
+#ifdef _MSC_VER
     __try { return reinterpret_cast<void*(*)()>(callback)(); }
     __except(EXCEPTION_EXECUTE_HANDLER) { return nullptr; }
+#else
+    return reinterpret_cast<void*(*)()>(callback)();
+#endif
 }
 }
 void ObserveContentCallbackThread() noexcept {

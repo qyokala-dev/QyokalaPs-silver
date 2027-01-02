@@ -1,0 +1,16 @@
+{
+  "client_sha256": "a100d60c3fd46452060778bcb6931c290382a3a83080717ee4e717eebcda0b45",
+  "follow_sha256": "d3d1d05ea1ffcd614294fa348ed8f6bf225dbf3baaf4a100b57a3f155b2eaff5",
+  "added_source_files": {
+    "p_followchanneltable": {
+      "source_file": "SilverPalace_Data/BinData/p_followchanneltable.json",
+      "rows": 47,
+      "source_json_sha256": "1cf5d1aea166fb9c92a8923173d442838ff6a7f9aa891b6dd7b37179a41cb10e"
+    },
+    "p_followawardtable": {
+      "source_file": "SilverPalace_Data/BinData/p_followawardtable.json",
+      "rows": 5,
+      "source_json_sha256": "a98c307f0a704a8bf075a30deb07dbd00ec35e4fbbb35280475c360814129cc7"
+    }
+  }
+}

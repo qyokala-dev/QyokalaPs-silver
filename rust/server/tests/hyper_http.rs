@@ -29,6 +29,8 @@ async fn history_requires_login_and_cannot_read_another_accounts_draws() -> Resu
     }
     let app = App {
         accounts: accounts.clone(),
+        content: None,
+        icons_root: None,
         http_port: 31280,
         hash_capacity: Arc::new(Semaphore::new(2)),
         experimental_gate: None,
@@ -86,6 +88,8 @@ async fn hyper_http1_serves_real_socket_and_limits_request_body() -> Result<()> 
     let app = App {
         experimental_gate: None,
         accounts: Arc::new(Accounts::open(temp.path(), root.join("server/schema.sql"))?),
+        content: None,
+        icons_root: None,
         http_port: address.port(),
         hash_capacity: Arc::new(Semaphore::new(2)),
     };

@@ -55,6 +55,31 @@ the owned case and actual authored identities. Clue batches are bounded to 128,
 reject duplicates and cannot occupy the same nonzero node. Invalid later entries
 roll back the whole batch. The full updated native case is sent after mutations.
 
+The native client always requests a clue placement with `node_id = 0`; the server
+resolves the authored node (client stage placement override, else the clue's
+default `NodeID`; `0` is kept only for auto-put clues) and returns it in the
+`SC_CASE_CLUE_PUT` clue records, which the board uses to pin the clue card.
+
+Unlocking a case completes its clue-free automatic stages immediately and sends
+`SC_CASE_UPDATE_NTF` with the resulting phase, so the board opens on the first
+pending stage with its clue frames. `CS_CASE_DATA` performs the same catch-up
+for previously stored saves.
+
+## Unlock conditions and the office clue board
+
+`CS_UNLOCK_DATA_GET` and post-request updates evaluate the authored `P_UnlockConditionTable`
+(`FinishEvents`, AND/OR) against `P_GlobalEventFinish_Unlock` rows using the same
+global-event progress as feature unlocks. Satisfied conditions persist in
+`qy_unlock` kind `condition`; newly reached conditions broadcast
+`SC_UNLOCK_CONDITION_UPDATE_NTF` with the full list. Events without a recovered
+progress source stay unmet.
+
+The office clue board is the `NormalConversationNPC` `281304001`, gated by
+condition `302002101` (task step `11003221`). Once the step completes, the
+condition notification unlocks the board NPC so its interaction prompt and
+step `11003222` (NPC state `2`) become available. `p_globaleventfinish_unlock`
+(425 rows) is part of `systems.json`.
+
 Automatic stages advance only when their required clues are placed and deduced.
 Ambiguous eligible branches remain pending. Task stages cannot be skipped.
 First completion grants authored stage clues and begins authored follow-up tasks

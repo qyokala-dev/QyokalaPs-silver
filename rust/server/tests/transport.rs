@@ -154,7 +154,9 @@ async fn encrypted_native_account_map_and_reconnect_use_rust_game_handlers() -> 
         .await?;
     assert_eq!(login[0]["map_id"], 100001001001i64);
     let map = json!({"role_id":role,"map_id":100001001001i64});
-    client.request(cat, "CS_ENTER_MAP", map.clone(), 2).await?;
+    let entered = client.request(cat, "CS_ENTER_MAP", map.clone(), 3).await?;
+    assert_eq!(entered[1]["result"], 0);
+    assert!(entered[2].get("unlock_condition_list").is_some());
     let finished = client.request(cat, "CS_FIN_ENTER_MAP", map, 1).await?;
     assert_eq!(finished[0]["result"], 0);
     assert_eq!(finished[0]["role_info"]["base_info"]["role_id"], role);

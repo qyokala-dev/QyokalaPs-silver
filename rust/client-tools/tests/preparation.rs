@@ -239,3 +239,95 @@ fn invalid_keys_archives_and_build_never_publish_partial_validation_results() ->
     );
     Ok(())
 }
+
+#[test]
+fn refresh_installed_content_drops_removed_archives_and_updates_the_report() -> Result<()> {
+    use qyokala_client_tools::launcher::refresh_installed_content;
+    let root = tempfile::tempdir()?;
+    let install = root.path().join("game");
+    let bridge = root.path().join("bridge");
+    fs::create_dir_all(install.join("SilverPalace/Content/Paks"))?;
+    fs::create_dir_all(&bridge)?;
+    let kept = install.join("SilverPalace/Content/Paks/pakchunk0-Project-WindowsClient.pak");
+    fs::write(&kept, "synthetic archive")?;
+    let kept_relative = "SilverPalace/Content/Paks/pakchunk0-Project-WindowsClient.pak";
+    let removed_relative = "SilverPalace/Content/Paks/pakchunk1-Removed-WindowsClient.pak";
+    let manifest = bridge.join("Qyokala.InstalledContent.tsv");
+    let stamp: u64 = 132222816000000000;
+    fs::write(
+        &manifest,
+        format!(
+            "# archives\n{kept_relative}\t16\t{}\t{stamp}\n{removed_relative}\t16\t{}\t{stamp}\n",
+            "0".repeat(64),
+            "1".repeat(64)
+        ),
+    )?;
+    let report = bridge.join("Qyokala.ResourcePreparation.json");
+    fs::write(
+        &report,
+        serde_json::to_string_pretty(&json!({
+            "archives": 2,
+            "build_executable_sha256": "0".repeat(64),
+            "dynamic_keys": 0,
+            "source_files": [
+                {"relative": kept_relative, "size": 16, "last_write_filetime": stamp},
+                {"relative": removed_relative, "size": 16, "last_write_filetime": stamp}
+            ]
+        }))?,
+    )?;
+
+    let (kept_count, refreshed, added, dropped) = refresh_installed_content(&install, &bridge)?;
+    assert_eq!(kept_count, 1);
+    assert_eq!(dropped, 1);
+    assert_eq!(added, 0);
+    assert_eq!(refreshed, 1, "a changed archive must be rehashed");
+
+    let text = fs::read_to_string(&manifest)?;
+    assert_eq!(
+        text.lines()
+            .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
+            .count(),
+        1
+    );
+    assert!(text.contains(kept_relative));
+    assert!(!text.contains(removed_relative));
+    let row = text
+        .lines()
+        .find(|l| l.starts_with(kept_relative))
+        .unwrap_or_default();
+    let fields: Vec<&str> = row.split('\t').collect();
+    assert_eq!(fields.len(), 4);
+    assert_eq!(fields[1], fs::metadata(&kept)?.len().to_string());
+    assert_eq!(fields[2], hash(&kept)?);
+    assert_ne!(fields[3], stamp.to_string());
+
+    let updated: serde_json::Value = serde_json::from_slice(&fs::read(&report)?)?;
+    assert_eq!(updated["archives"], 1);
+    assert_eq!(updated["source_files"].as_array().map(Vec::len), Some(1));
+    assert_eq!(updated["source_files"][0]["sha256"], hash(&kept)?);
+
+    // A newly downloaded archive with a zero GUID is added without a keyring.
+    let added_path = install.join("SilverPalace/Content/Paks/pakchunk2-New-WindowsClient.pak");
+    let mut pak = vec![0u8; 300];
+    pak[79..95].copy_from_slice(&[0u8; 16]);
+    pak[96..100].copy_from_slice(&0x5a6f12e1u32.to_le_bytes());
+    pak[100..104].copy_from_slice(&11u32.to_le_bytes());
+    fs::write(&added_path, &pak)?;
+    let (kept_count, refreshed, added, dropped) = refresh_installed_content(&install, &bridge)?;
+    assert_eq!((kept_count, refreshed, added, dropped), (1, 0, 1, 0));
+    let text = fs::read_to_string(&manifest)?;
+    assert!(text.contains("pakchunk2-New-WindowsClient.pak"));
+    let updated: serde_json::Value = serde_json::from_slice(&fs::read(&report)?)?;
+    assert_eq!(updated["archives"], 2);
+
+    // An unknown dynamic GUID fails instead of publishing an unmountable manifest.
+    let mut encrypted = pak.clone();
+    encrypted[79..95].copy_from_slice(&(1u8..=16).collect::<Vec<_>>());
+    let encrypted_path =
+        install.join("SilverPalace/Content/Paks/pakchunk3-Encrypted-WindowsClient.pak");
+    fs::write(&encrypted_path, &encrypted)?;
+    let before = fs::read(&manifest)?;
+    assert!(refresh_installed_content(&install, &bridge).is_err());
+    assert_eq!(fs::read(&manifest)?, before);
+    Ok(())
+}

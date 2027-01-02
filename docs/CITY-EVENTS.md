@@ -52,22 +52,26 @@ instances; older objective and sign-in state is preserved.
 
 ## Agenda and Abyss
 
-`CS_REQ_ABYSS_INFO` now returns `SC_RES_ABYSS_INFO` with a non-null native
+`CS_REQ_ABYSS_INFO` returns `SC_RES_ABYSS_INFO` with a non-null native
 `abyss_data` structure instead of the unavailable result 100. It contains
 three authored Abyss definitions and all 24 layer indices. An unplayed
 profile has zero stars, no completed rooms, no finish times and no active
-challenge snapshot.
+challenge snapshot. `CS_REQ_ABYSS_ENTER` records the active challenge and
+admits the layer map, `CS_REQ_ABYSS_PROGRESS_UPDATE` stores per-room finish
+times, `CS_REQ_ABYSS_FINISH` records cleared layers and computes layer stars
+from the authored target-task `CostTime` thresholds, and
+`CS_REQ_ABYSS_STAR_AWARD` grants each star tier once. Battle outcome and room
+times are trusted from the client report.
 
 The authored seasonal date strings are interpreted at the explicitly
 configured local UTC offset. The official scheduling timezone and unlock
 condition behavior have not been verified. This is a local preview policy,
 not a promise of official event availability.
 
-Challenge entry, combat settlement, star awards and daily mission generation
-remain unavailable. The server must receive verified encounter data and
-implement authoritative progression before those operations can succeed.
-Opening the menu does not create victories, activate a challenge or grant
-its rewards.
+Daily mission generation remains unavailable. Challenge entry, settlement and
+star awards are derived backend behavior and still need in-game validation;
+opening the menu does not create victories, activate a challenge or grant its
+rewards.
 
 ## Validation and rollout
 

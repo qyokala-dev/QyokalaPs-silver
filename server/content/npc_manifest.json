@@ -1,0 +1,27 @@
+{
+  "client_sha256": "a100d60c3fd46452060778bcb6931c290382a3a83080717ee4e717eebcda0b45",
+  "npc_sha256": "9318de5c44488f61f9ff9d9ff549327f27c5de24a9cb33d3e3e20e0e1f5f0f42",
+  "scope": "Functional NPC positions/rotations for the composite P_FunctionalNPCTable; see npc.json scope.",
+  "sources": [
+    {
+      "table": "p_functionalnpctable_main",
+      "rows": 338,
+      "source_json_sha256": "c5d568ae848551b1e70e019400ca485b5a961994a012bd325cc2bdc376e7b7c1"
+    },
+    {
+      "table": "p_functionalnpctable_qd",
+      "rows": 6,
+      "source_json_sha256": "d2f168434945afbfea8f05451baa0293b66b83824b84d3493480ac8c2282e946"
+    },
+    {
+      "table": "p_functionalnpc_com",
+      "rows": 987,
+      "source_json_sha256": "57ff28e91f99bfc94e7f003f2f9982440b42849c8fe447ce3f70632301476d4b"
+    },
+    {
+      "table": "p_functionalnpc_com_qd",
+      "rows": 22,
+      "source_json_sha256": "b61c2225146062a9515e2b8b8a83644d9346c267ff3727be0a111a06328a2b85"
+    }
+  ]
+}

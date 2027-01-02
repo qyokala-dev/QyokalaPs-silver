@@ -35,6 +35,7 @@ unsigned debug_next = 0;
 void CopyDebugMessage(const EXCEPTION_RECORD* record, wchar_t* output) noexcept {
     if (record->NumberParameters < 2) return;
     const auto count = (std::min)(static_cast<std::size_t>(record->ExceptionInformation[0]), std::size_t{1023});
+#ifdef _MSC_VER
     __try {
         if (record->ExceptionCode == 0x4001000a) {
             const auto input = reinterpret_cast<const wchar_t*>(record->ExceptionInformation[1]);
@@ -44,6 +45,23 @@ void CopyDebugMessage(const EXCEPTION_RECORD* record, wchar_t* output) noexcept 
             for (std::size_t index = 0; index < count && input[index]; ++index) output[index] = input[index];
         }
     } __except(EXCEPTION_EXECUTE_HANDLER) { output[0] = 0; }
+#else
+    // MinGW does not support MSVC __try/__except; use a bounded safe read instead.
+    output[0] = 0;
+    const auto input = reinterpret_cast<const void*>(record->ExceptionInformation[1]);
+    if (count == 0 || !input) return;
+    if (record->ExceptionCode == 0x4001000a) {
+        if (ReadProcessMemory(GetCurrentProcess(), input, output, count * sizeof(wchar_t), nullptr)) {
+            std::size_t length = 0;
+            while (length < count && output[length]) ++length;
+            output[length] = 0;
+        }
+    } else {
+        std::array<unsigned char, 1024> bytes{};
+        if (ReadProcessMemory(GetCurrentProcess(), input, bytes.data(), count, nullptr))
+            for (std::size_t index = 0; index < count && bytes[index]; ++index) output[index] = bytes[index];
+    }
+#endif
 }
 LONG CALLBACK ObserveException(EXCEPTION_POINTERS* pointers) noexcept {
     if (pointers && pointers->ExceptionRecord && pointers->ContextRecord &&
@@ -114,6 +132,7 @@ std::string Stack() {
 }
 bool ReadPath(const wchar_t* path, wchar_t* output) noexcept {
     if (!path) return false;
+#ifdef _MSC_VER
     __try {
         for (unsigned index = 0; index < 2048; ++index) {
             output[index] = path[index];
@@ -121,6 +140,15 @@ bool ReadPath(const wchar_t* path, wchar_t* output) noexcept {
         }
     } __except(EXCEPTION_EXECUTE_HANDLER) { }
     return false;
+#else
+    for (unsigned index = 0; index < 2048; ++index) {
+        wchar_t value = 0;
+        if (!ReadProcessMemory(GetCurrentProcess(), path + index, &value, sizeof(value), nullptr)) return false;
+        output[index] = value;
+        if (!value) return true;
+    }
+    return false;
+#endif
 }
 std::wstring CopyPath(const wchar_t* path) {
     std::array<wchar_t, 2048> buffer{};

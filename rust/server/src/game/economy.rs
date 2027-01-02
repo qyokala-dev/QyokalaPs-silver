@@ -233,6 +233,11 @@ impl Game {
                 "Invalid stamina item",
             );
         }
+        if u == self.effect("AddBuffEffect") {
+            // Buff food carries a p_itemeffecttable entry whose buff list is
+            // applied as authored outside buffs.
+            return self.buff_effect(item).map(|_| ());
+        }
         for (effect, source, tables) in [
             (
                 "AddEquipment",
@@ -329,6 +334,23 @@ impl Game {
             chain.remove(&id);
             return Ok(());
         }
+        if u == self.effect("WantedTalentPoint") || u == self.effect("AddWantedCredit") {
+            return check(
+                flag(d, "AutoUse")
+                    && (args.is_empty() || args.len() == 1 && (1..=1_000_000).contains(&id)),
+                "Invalid wanted progress item",
+            );
+        }
+        if u == self.effect("AddBPExp") {
+            return check(
+                flag(d, "AutoUse")
+                    && self
+                        .content
+                        .row("wanted", "p_wantedposterseasontable", id)
+                        .is_some(),
+                "Wanted battle-pass season is unavailable",
+            );
+        }
         Err(RuleViolation(format!("Automatic item effect {u} is unavailable")).into())
     }
     pub fn grant_assets(
@@ -365,7 +387,7 @@ impl Game {
         clippy::too_many_arguments,
         reason = "Recursive grant expansion keeps source, audit reason and bounded graph state together"
     )]
-    fn grant_core(
+    pub(super) fn grant_core(
         &self,
         item: i64,
         count: i64,
@@ -409,6 +431,37 @@ impl Game {
         if u == self.effect("AddStamina") && flag(d, "AutoUse") {
             let amount = id.checked_mul(count).context("Stamina amount overflow")?;
             self.add_stamina(amount, changes)?;
+            self.asset_audit(source, item, count, self.owned(item)?)?;
+            return Ok(());
+        }
+        if flag(d, "AutoUse") && u == self.effect("WantedTalentPoint") {
+            let amount = id
+                .max(1)
+                .checked_mul(count)
+                .context("Talent point amount overflow")?;
+            let resulting = self.wanted_add_talent_points(amount, changes)?;
+            self.asset_audit(source, item, count, resulting)?;
+            return Ok(());
+        }
+        if flag(d, "AutoUse") && u == self.effect("AddWantedCredit") {
+            let amount = id
+                .max(1)
+                .checked_mul(count)
+                .context("Wanted credit overflow")?;
+            let resulting = self.wanted_add_credit(amount, changes)?;
+            self.asset_audit(source, item, count, resulting)?;
+            return Ok(());
+        }
+        if flag(d, "AutoUse") && u == self.effect("AddBPExp") {
+            self.wanted_add_battle_pass(id, count)?;
+            self.asset_audit(source, item, count, count)?;
+            return Ok(());
+        }
+        if u == self.effect("AddBuffEffect") && flag(d, "AutoUse") {
+            // The buff shop items have no use button in the bag, the authored
+            // outside buffs are applied when the item is granted.
+            let buffs = self.buff_effect(item)?;
+            self.apply_buffs(&buffs, changes)?;
             self.asset_audit(source, item, count, self.owned(item)?)?;
             return Ok(());
         }
@@ -723,6 +776,29 @@ impl Game {
             "Stamina holding limit exceeded",
         )?;
         self.db()?.execute("UPDATE qy_energy SET stamina=stamina+?1,anchor=CASE WHEN stamina+?1>=?2 THEN ?3 ELSE anchor END WHERE role=?4",params![amount,self.energy_constant("StaminaRegenMax")?,crate::now(),role])?;
+        changes.push(self.r(
+            "SC_PLAYER_ATTR_UPDATE_NTF",
+            json!({"update_attrs":self.energy()?.1}),
+        )?);
+        Ok(())
+    }
+    pub(super) fn add_satiety(&self, amount: i64, changes: &mut Vec<Envelope>) -> Result<()> {
+        self.energy()?;
+        let role = self.role()?;
+        let limit = self.energy_constant("SatietyLimit")?;
+        let current: i64 =
+            self.db()?
+                .query_row("SELECT satiety FROM qy_energy WHERE role=?1", [role], |r| {
+                    r.get(0)
+                })?;
+        check(
+            amount > 0 && current + amount <= limit,
+            "Satiety holding limit exceeded",
+        )?;
+        self.db()?.execute(
+            "UPDATE qy_energy SET satiety=satiety+?1 WHERE role=?2",
+            params![amount, role],
+        )?;
         changes.push(self.r(
             "SC_PLAYER_ATTR_UPDATE_NTF",
             json!({"update_attrs":self.energy()?.1}),

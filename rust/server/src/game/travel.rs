@@ -336,15 +336,22 @@ impl Game {
                         .iter()
                         .filter(|r| i(r, "NPCGroupID") == id)
                         .collect::<Vec<_>>();
+                    // NPCGroupIDList may reference non-battle group IDs that have no
+                    // p_npcgroupenterbattle rule (e.g. 30310001 in 100001004001). Omit those
+                    // groups from npcgroup_data; failing the whole subregion makes the client
+                    // drop its cache and retry with a toast every CheckRegionInterval (1s).
+                    let Some(rule) = rules.first() else {
+                        continue;
+                    };
                     if rules.len() != 1
-                        || i(rules[0], "TodTime") != 0
-                        || i(rules[0], "TodWeather") != 0
-                        || flag(rules[0], "Expand")
+                        || i(rule, "TodTime") != 0
+                        || i(rule, "TodWeather") != 0
+                        || flag(rule, "Expand")
                     {
                         result = self.catalog().code("ENM_TEXT_CMD_FORBIDDEN_BY_SERVER")?;
                         break;
                     }
-                    let pairs = rows(rules[0], "EnterBattleList");
+                    let pairs = rows(rule, "EnterBattleList");
                     ensure!(
                         (1..=512).contains(&pairs.len()),
                         "Exposure choice count invalid"
@@ -399,7 +406,9 @@ impl Game {
         }
         let unavailable = self.catalog().code("ENM_TEXT_CMD_FORBIDDEN_BY_SERVER")?;
         if name == "CS_PATROL_MONSTER_REQ" {
-            return Ok(Some(vec![self.r(response, json!({"result":unavailable}))?]));
+            return Ok(Some(vec![
+                self.r(response, json!({"result":0,"cd_monsters":[]}))?,
+            ]));
         }
         let blocks = numbers(r, "block_list");
         if blocks.len() > 512
@@ -482,11 +491,12 @@ impl Game {
         Ok(())
     }
     fn remember_parallel(&self, source: i64, target: i64, r: &Value) -> Result<()> {
-        if self.map_kind(target)
-            != i64::from(
-                self.content
-                    .enum_value("EnmMapType", "ENM_MAP_PARALLEL_WORLD")?,
-            )
+        if self.subsystem_map(target)
+            || self.map_kind(target)
+                != i64::from(
+                    self.content
+                        .enum_value("EnmMapType", "ENM_MAP_PARALLEL_WORLD")?,
+                )
         {
             return Ok(());
         }
@@ -828,7 +838,8 @@ impl Game {
                 let savepoint = i(r, "savepoint_id");
                 let explicit = teleport != 0 || savepoint != 0;
                 check(
-                    self.content.loadable.contains(&target)
+                    (self.content.loadable.contains(&target)
+                        || self.authorized_activity_map(target)?)
                         && (!explicit || self.valid_point(target, teleport, savepoint)?),
                     "Map or native entry point unavailable",
                 )?;
@@ -849,6 +860,9 @@ impl Game {
                         self.phase == Phase::Entered
                             && (explicit
                                 || self.authorized_story(self.map, target)?
+                                || self.authorized_activity_map(target)?
+                                || self.subsystem_map(self.map)
+                                    && self.content.loadable.contains(&target)
                                 || self.parallel_return(self.map, target)?
                                 || self.can_resume(self.map, target)?
                                 || self.has_unlock("map", target)?),
@@ -1204,6 +1218,92 @@ impl Game {
                 .get(&i(p, "MapID"))
                 .zip(self.content.maps.get(&target))
                 .is_some_and(|(a, b)| a["LevelPath"] == b["LevelPath"])
+    }
+    // Dungeon, Abyss and Wanted Poster maps live outside the prologue allowlist.
+    // They may only be entered while the matching authored subsystem session is
+    // active, which keeps the allowlist tight for ordinary treasure maps.
+    fn subsystem_map(&self, map: i64) -> bool {
+        self.content
+            .table("dungeons", "p_repeatabledungeonstable")
+            .iter()
+            .any(|r| i(r, "MapID") == map)
+            || self
+                .content
+                .table("abyss", "p_abysslayertable")
+                .iter()
+                .any(|r| i(r, "MapID") == map)
+            || self
+                .content
+                .table("wanted", "p_wantedpostertable")
+                .iter()
+                .any(|r| i(r, "MapID") == map)
+    }
+    fn authorized_activity_map(&self, target: i64) -> Result<bool> {
+        if target <= 0 {
+            return Ok(false);
+        }
+        let role = self.role()?;
+        if self
+            .content
+            .table("dungeons", "p_repeatabledungeonstable")
+            .iter()
+            .any(|r| i(r, "MapID") == target)
+            && let Some(active) = query(
+                self.db()?,
+                "SELECT dungeon FROM qy_dungeon_active WHERE role=?1",
+                [role],
+            )?
+            .first()
+            && self
+                .content
+                .row(
+                    "dungeons",
+                    "p_repeatabledungeonstable",
+                    i(active, "dungeon"),
+                )
+                .is_some_and(|d| i(d, "MapID") == target)
+        {
+            return Ok(true);
+        }
+        if self
+            .content
+            .table("abyss", "p_abysslayertable")
+            .iter()
+            .any(|r| i(r, "MapID") == target)
+            && let Some(active) = query(
+                self.db()?,
+                "SELECT abyss,layer FROM qy_abyss_active WHERE role=?1",
+                [role],
+            )?
+            .first()
+            && self
+                .content
+                .table("abyss", "p_abysslayertable")
+                .iter()
+                .any(|r| {
+                    i(r, "AbyssID") == i(active, "abyss")
+                        && i(r, "LayerIndex") == i(active, "layer")
+                        && i(r, "MapID") == target
+                })
+        {
+            return Ok(true);
+        }
+        if self
+            .content
+            .table("wanted", "p_wantedpostertable")
+            .iter()
+            .any(|r| i(r, "MapID") == target)
+            && let Some(active) = query(
+                self.db()?,
+                "SELECT map FROM qy_wanted_state WHERE role=?1",
+                [role],
+            )?
+            .first()
+            && i(active, "map") == target
+        {
+            return Ok(true);
+        }
+        Ok(false)
     }
     fn valid_point(&self, target: i64, teleport: i64, savepoint: i64) -> Result<bool> {
         if teleport < 0 || savepoint < 0 || teleport != 0 && savepoint != 0 {

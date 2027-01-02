@@ -8,6 +8,123 @@ pub(super) struct TemporaryState {
     pub characters: HashMap<i64, Value>,
 }
 impl Game {
+    /// The attribute profile of a temporary character that has no prepared
+    /// profile. The training group of the template provides the level, the
+    /// equipment, the motive and the active talent nodes.
+    fn temporary_profile(&self, template_id: i64, character_id: i64) -> Result<Vec<Value>> {
+        let template = self
+            .content
+            .row("temporary_characters", "p_tmpcharactertable", template_id)
+            .context("Temporary character template unavailable")?;
+        let group = self
+            .content
+            .row(
+                "temporary_characters",
+                "p_tmptraininggrouptable",
+                i(template, "TrainingGroupID"),
+            )
+            .context("Temporary training group unavailable")?;
+        let (level, tier) = self
+            .content
+            .attributes
+            .character_profile_at(character_id, i(group, "Level"))
+            .context("Temporary character attribute profile unavailable")?;
+        let mut equipment = Vec::new();
+        for (key, table) in [
+            ("MainEquipmentDataID", "p_tmpmainequipmenttable"),
+            ("SubEquipmentID1", "p_tmpsubequipmenttable"),
+            ("SubEquipmentID2", "p_tmpsubequipmenttable"),
+            ("SubEquipmentID3", "p_tmpsubequipmenttable"),
+            ("SubEquipmentID4", "p_tmpsubequipmenttable"),
+        ] {
+            let id = i(group, key);
+            if id <= 0 {
+                continue;
+            }
+            let row = self
+                .content
+                .row("temporary_characters", table, id)
+                .context("Temporary equipment template unavailable")?;
+            equipment.push(i(row, "EquipmentID"));
+        }
+        let motive_id = i(group, "MotiveDataID");
+        let mut motive = 0;
+        let mut motive_attributes = None;
+        if motive_id > 0 {
+            let row = self
+                .content
+                .row("temporary_characters", "p_tmpmotivetable", motive_id)
+                .context("Temporary motive template unavailable")?;
+            motive = i(row, "MotiveID");
+            motive_attributes = Some(
+                self.content
+                    .motive_profile_at(motive, i(row, "Level"), i(row, "Refine"))
+                    .context("Temporary motive attribute profile unavailable")?,
+            );
+        }
+        let traits = self.temporary_traits(group, character_id)?;
+        self.content.attributes.build(
+            (character_id, level, tier),
+            &equipment,
+            motive,
+            &traits,
+            motive_attributes,
+        )
+    }
+    /// The talent node attributes of a temporary character. Only the nodes the
+    /// training group activates are used and the authored attribute names are
+    /// resolved with the client attribute enumeration.
+    fn temporary_traits(&self, group: &Value, character_id: i64) -> Result<Vec<Value>> {
+        let talent_data = i(group, "TalentDataID");
+        let nodes = self
+            .content
+            .table("temporary_characters", "p_tmptalenttable")
+            .iter()
+            .filter(|r| i(r, "DataID") == talent_data && i(r, "Level") > 0)
+            .map(|r| i(r, "NodeID"))
+            .collect::<HashSet<i64>>();
+        if nodes.is_empty() {
+            return Ok(Vec::new());
+        }
+        let names = &self.content.domain("temporary_characters")["tables"]["attribute_names"];
+        let mut totals: HashMap<i64, [i64; 3]> = HashMap::new();
+        for row in self
+            .content
+            .table("temporary_characters", "p_talentattributecontenttable")
+        {
+            if i(row, "CharacterID") != character_id || !nodes.contains(&i(row, "NodeID")) {
+                continue;
+            }
+            let name = row["AttributeType"]
+                .as_str()
+                .context("Talent attribute name unavailable")?;
+            let (base, multi) = match name.strip_suffix("_Multi") {
+                Some(base) => (base, true),
+                None => (name, false),
+            };
+            let Some(attrib) = names[base].as_i64() else {
+                continue;
+            };
+            let value = i(row, "AttributeValue");
+            let slot = totals.entry(attrib).or_insert([0, 0, 0]);
+            if multi {
+                slot[2] += value;
+            } else {
+                slot[0] += value;
+            }
+        }
+        Ok(totals
+            .into_iter()
+            .map(|(attrib, value)| {
+                json!({
+                    "attrib_type": attrib,
+                    "total_base": value[0],
+                    "total_add": value[1],
+                    "total_multi": value[2],
+                })
+            })
+            .collect())
+    }
     pub(super) fn current_team(&self) -> Result<Value> {
         if let Some(team) = &self.temporary.current {
             return Ok(team.clone());
@@ -172,16 +289,20 @@ impl Game {
                         _ => character,
                     };
                 }
-                let profile = rows(definitions, "profiles")
+                let prepared = rows(definitions, "profiles")
                     .iter()
                     .find(|r| {
                         i(r, "tmp_character_id") == template_id && i(r, "character_id") == character
                     })
-                    .ok_or_else(|| {
-                        RuleViolation("Verified temporary attributes unavailable".into())
-                    })?;
-                let profile = rows(profile, "attributes");
-                self.content.attributes.validate(profile)?;
+                    .map(|r| rows(r, "attributes").to_vec());
+                // A team member without a prepared profile gets its attributes
+                // computed from the authored training group with its equipment,
+                // motive and active talent nodes.
+                let profile = match prepared {
+                    Some(profile) => profile,
+                    None => self.temporary_profile(template_id, character)?,
+                };
+                self.content.attributes.validate(&profile)?;
                 let uid = NEXT
                     .fetch_add(1, Ordering::Relaxed)
                     .checked_add(1)

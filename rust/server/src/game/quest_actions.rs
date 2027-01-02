@@ -239,6 +239,12 @@ impl Game {
                 "DELETE FROM offline_quest_track WHERE role=?1 AND type=?2 AND task=?3",
                 params![self.role()?, kind, task],
             )?;
+            // `CollectUnlockType` TaskStepFinish releases the collectibles whose
+            // authored UnlockParam references the finished quest step.
+            out.extend(self.collection_unlock_step(i(&state["current_step"], "step_id"))?);
+            // A finished affinity date task records its completion, its
+            // memoir event and the reward of the appointment it completes.
+            out.extend(self.affinity_date_task_finished(kind, task)?);
             if i(definition, "reward_id") > 0 {
                 out.extend(
                     self.reward(&format!("quest:{kind}:{task}"), i(definition, "reward_id"))?
@@ -313,6 +319,114 @@ impl Game {
         }
         Ok(ready)
     }
+    // A step can declare failure conditions next to its normal actions. The
+    // authored world-context condition fires when the player left the world
+    // the step belongs to, which the client treats as a failed step.
+    fn quest_fail_condition(&self, kind: i64, task: i64, step: &Value) -> Result<bool> {
+        for id in numbers(step, "fail_action") {
+            let Some(a) = self.content.actions.get(&(kind, id)) else {
+                continue;
+            };
+            if i(a, "server_target_type") != 23 {
+                continue;
+            }
+            let mode = a["server_param2"].as_str().unwrap_or("");
+            if !mode.is_empty() && mode != "0" {
+                // The second parameter selects a mode that is not recovered
+                // from this build, so the condition stays unevaluated.
+                tracing::debug!(
+                    event = "QUEST_FAILURE_CONDITION_MODE_UNKNOWN",
+                    task_type = kind,
+                    task_id = task,
+                    action = id
+                );
+                continue;
+            }
+            let param = a["server_param1"].as_str().unwrap_or("");
+            let Ok(world) = positive(param) else {
+                continue;
+            };
+            if !self.world_known(world) {
+                continue;
+            }
+            if self.world_context(self.current_world()) == self.world_context(world) {
+                tracing::info!(
+                    event = "QUEST_STEP_FAILURE_TRIGGERED",
+                    task_type = kind,
+                    task_id = task,
+                    step = i(step, "ID"),
+                    action = id,
+                    world
+                );
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+    // A failed step returns to its authored rollback step. Every action of the
+    // rolled-back range loses its recorded progress so the restored step can
+    // be played again.
+    fn quest_fail_rollback(
+        &self,
+        kind: i64,
+        task: i64,
+        step: &Value,
+        out: &mut Vec<Envelope>,
+    ) -> Result<bool> {
+        let rollback = i(step, "rollback_step_when_fail");
+        let Some(definition) = self.content.tasks.get(&(kind, task)) else {
+            return Ok(false);
+        };
+        let steps = numbers(definition, "steps");
+        let Some(current) = steps.iter().position(|s| *s == i(step, "ID")) else {
+            return Ok(false);
+        };
+        let Some(restored) = steps.iter().position(|s| *s == rollback) else {
+            tracing::warn!(
+                event = "QUEST_STEP_FAILURE_WITHOUT_ROLLBACK",
+                task_type = kind,
+                task_id = task,
+                step = i(step, "ID")
+            );
+            return Ok(false);
+        };
+        if restored > current || rollback <= 0 {
+            return Ok(false);
+        }
+        for id in &steps[restored..=current] {
+            let Some(s) = self.content.steps.get(&(kind, *id)) else {
+                continue;
+            };
+            for action in numbers(s, "actions")
+                .into_iter()
+                .chain(numbers(s, "fail_action"))
+            {
+                for table in [
+                    "offline_quest_action",
+                    "qy_quest_signal",
+                    "qy_quest_pending",
+                ] {
+                    self.db()?.execute(&format!("DELETE FROM {table} WHERE role=?1 AND type=?2 AND task=?3 AND action=?4"),params![self.role()?,kind,task,action])?;
+                }
+            }
+        }
+        self.db()?.execute(
+            "UPDATE offline_quest SET step=?1 WHERE role=?2 AND type=?3 AND task=?4 AND finished=0",
+            params![rollback, self.role()?, kind, task],
+        )?;
+        tracing::info!(
+            event = "QUEST_STEP_ROLLED_BACK",
+            task_type = kind,
+            task_id = task,
+            step = i(step, "ID"),
+            restored = rollback
+        );
+        let Some((state, _)) = self.quest(kind, task)? else {
+            return Ok(true);
+        };
+        out.push(self.quest_notification(state, "ETASK_ACTION_UPDATE_TYPE_FAIL")?);
+        Ok(true)
+    }
     fn action_pending(&self, kind: i64, task: i64, a: &Value, reason: &str) -> Result<()> {
         let text = reason.chars().take(1024).collect::<String>();
         let prior = query(
@@ -340,6 +454,35 @@ impl Game {
             i(a, "MapID") == 0 || i(a, "MapID") == self.map || i(a, "MapID") == i(m, "WorldID")
         })
     }
+    // `c_worlddata` groups a few worlds under a parent world. The client
+    // compares the current world through that grouping
+    // (`SM_Common_WorldRegion:GetWorldBelong`), so the server compares the
+    // same normalized world identity instead of a raw map or world number.
+    fn world_context(&self, world: i64) -> i64 {
+        self.content
+            .table("catalog", "c_worlddata")
+            .iter()
+            .find(|r| i(r, "ID") == world)
+            .map(|r| {
+                let belong = i(r, "BelongWorldID");
+                if belong > 0 { belong } else { world }
+            })
+            .unwrap_or(world)
+    }
+    fn current_world(&self) -> i64 {
+        self.content
+            .maps
+            .get(&self.map)
+            .map(|m| i(m, "WorldID"))
+            .unwrap_or(0)
+    }
+    fn world_known(&self, world: i64) -> bool {
+        self.content
+            .table("catalog", "c_worlddata")
+            .iter()
+            .any(|r| i(r, "ID") == world)
+            || self.content.maps.values().any(|m| i(m, "WorldID") == world)
+    }
     fn apply_action(
         &self,
         kind: i64,
@@ -361,7 +504,16 @@ impl Game {
             )?;
             return Ok(false);
         };
-        if !self.matches_world(a)||query(self.db()?,"SELECT progress FROM offline_quest_action WHERE role=?1 AND type=?2 AND task=?3 AND action=?4",params![self.role()?,kind,task,id])?.first().is_some_and(|r|i(r,"progress")>=1){return Ok(false)}
+        if query(self.db()?,"SELECT progress FROM offline_quest_action WHERE role=?1 AND type=?2 AND task=?3 AND action=?4",params![self.role()?,kind,task,id])?.first().is_some_and(|r|i(r,"progress")>=1){return Ok(false)}
+        // A world-context action is judged by the world it names, not by the
+        // map column the author wrote for the surrounding step.
+        // Subsystem progress waits are global state checks, so the authored
+        // MapID column is not a location gate for them.
+        let world_gate =
+            matches!(i(a, "server_target_type"), 23 | 28 | 33 | 43) || self.matches_world(a);
+        if !world_gate {
+            return Ok(false);
+        }
         if rule["operation"] == "grant_task_gift_quota" {
             let prepared=self.economic_tx(||{let applied=!query(self.db()?,"SELECT 1 AS present FROM qy_quest_effect WHERE role=?1 AND type=?2 AND task=?3 AND action=?4",params![self.role()?,kind,task,id])?.is_empty();if applied{return Ok(vec![])}let n=self.affinity_grant_quota(kind,task,a)?;self.db()?.execute("INSERT INTO qy_quest_effect VALUES(?1,?2,?3,?4)",params![self.role()?,kind,task,id])?;self.db()?.execute("DELETE FROM qy_quest_pending WHERE role=?1 AND type=?2 AND task=?3 AND action=?4",params![self.role()?,kind,task,id])?;Ok(n)});
             match prepared {
@@ -400,9 +552,19 @@ if !applied{self.db()?.execute("INSERT OR IGNORE INTO qy_savepoint VALUES(?1,?2)
                 "wait_finished_case_stage"=>self.case_finished_stage(positive(p(1))?,positive(p(2))?)?,
                 "wait_case_stage_identity"=>{let stage=positive(p(1))?;let definition=self.content.row("case_mechanics","p_casestagetable",stage).ok_or_else(||RuleViolation("Authored case stage unavailable".into()))?;self.case_finished_stage(i(definition,"CaseID"),stage)?},
                 "grant_task_gift_quota"=>applied,
+                "wait_world_context"=>{let world=positive(p(1))?;check(self.world_known(world),"Authored world context unavailable")?;let mode=p(2);check(mode.is_empty()||mode=="1","Authored world context mode unavailable")?;self.world_context(self.current_world())==self.world_context(world)},
+                "grant_case_evidence"=>{let evidence=legacy_id(p(1))?;check(self.content.row("case_mechanics","p_caseevidencetable",evidence).is_some(),"Authored evidence unavailable")?;if !applied{notifications.extend(self.case_grant_evidence(evidence)?);}effect=true;true},
+                "wait_case_evidence_decrypted"=>self.case_evidence_decrypted(legacy_id(p(1))?)?,
                 "wait_task_gift"=>self.affinity_has_gift(kind,task,positive(p(1))?)?,
                 "wait_letter_read"=>self.letter_condition(positive(p(1))?,None)?,
                 "wait_letter_reply"=>self.letter_condition(positive(p(1))?,Some(nonnegative(p(2))?))?,
+                "wait_book_read"=>{let item=positive(p(1))?;check(self.content.table("collectibles","c_collectionbookcontenttable").iter().any(|r|i(r,"ItemID")==item),"Authored collection book unavailable")?;!query(self.db()?,"SELECT 1 AS present FROM qy_book_read WHERE role=?1 AND item=?2",params![self.role()?,item])?.is_empty()},
+                "wait_guide_complete"=>{let guide=positive(p(1))?;check(self.content.guide_steps.contains_key(&guide),"Authored guide unavailable")?;!query(self.db()?,"SELECT 1 AS present FROM qy_guide_state WHERE role=?1 AND guide=?2 AND completed=1",params![self.role()?,guide])?.is_empty()},
+                "wait_shop_purchase"=>{let shop=positive(p(1))?;check(self.shop_has_goods(shop),"Authored shop unavailable")?;self.shop_purchased(shop)?},
+                "wait_dungeon_victory"=>{let dungeon=positive(p(1))?;let count=positive(p(2))?;check(self.content.row("dungeons","p_repeatabledungeonstable",dungeon).is_some(),"Authored dungeon unavailable")?;self.dungeon_finish_count(dungeon)?>=count},
+                "wait_wanted_entry"=>{check(p(1).is_empty()||p(1)=="0","Authored wanted filter unavailable")?;check(p(2).is_empty()||p(2)=="0","Authored wanted filter unavailable")?;self.wanted_mode_two_entered()?},
+                "wait_abyss_victory"=>{check(p(1).is_empty()||p(1)=="0","Authored abyss filter unavailable")?;self.abyss_has_victory()?},
+                "activate_quest"=>{let child=positive(p(1))?;let child_kind=positive(p(2))?;let visibility=nonnegative(p(3))?;check(visibility<=1,"Authored quest activation flag invalid")?;check((child_kind,child)!=(kind,task)&&self.content.tasks.contains_key(&(child_kind,child)),"Invalid authored activation quest")?;if !applied&&self.quest(child_kind,child)?.is_none(){notifications.push(self.quest_notification(self.quest_begin(child_kind,child)?,"ETASK_ACTION_UPDATE_TYPE_NEW")?);}effect=true;true},
                 _=>{return Err(RuleViolation(format!("Rust dependency for quest operation {op} is still pending")).into())}
             };
             if complete{if effect{self.db()?.execute("INSERT OR IGNORE INTO qy_quest_effect VALUES(?1,?2,?3,?4)",params![self.role()?,kind,task,id])?;}self.action_progress(kind,task,id,1)?;
@@ -460,6 +622,11 @@ if !applied{self.db()?.execute("INSERT OR IGNORE INTO qy_savepoint VALUES(?1,?2)
                     }
                 }
                 let advanced = self.quest_ready(k, task, local, &mut out)?;
+                if !advanced && self.quest_fail_condition(k, task, s)? {
+                    // The authored failure condition fired; the step returns to
+                    // its rollback step and the client rebuilds it.
+                    changed |= self.quest_fail_rollback(k, task, s, &mut out)?;
+                }
                 if local && !advanced {
                     out.push(self.quest_notification(
                         self.quest(k, task)?.unwrap().0,
@@ -568,14 +735,22 @@ if !applied{self.db()?.execute("INSERT OR IGNORE INTO qy_savepoint VALUES(?1,?2)
         )? {
             let task = i(&q, "task");
             let step = i(&q, "step");
-            if i(a, "origin_step") != step
-                || !self
-                    .content
-                    .steps
-                    .get(&(k, step))
-                    .is_some_and(|s| numbers(s, "actions").contains(&id))
-            {
+            let Some(current) = self.content.steps.get(&(k, step)) else {
                 continue;
+            };
+            let in_actions = numbers(current, "actions").contains(&id);
+            let in_failures = numbers(current, "fail_action").contains(&id);
+            if i(a, "origin_step") != step || (!in_actions && !in_failures) {
+                continue;
+            }
+            if in_failures && !in_actions {
+                // The client reported one of the step's failure conditions. The
+                // step returns to its authored rollback step.
+                let mut notifications = Vec::new();
+                self.quest_fail_rollback(k, task, current, &mut notifications)?;
+                let mut out = vec![reply(0, p)?];
+                out.extend(notifications);
+                return Ok(out);
             }
             let server = i(a, "server_target_type");
             if server == 46 {
@@ -679,6 +854,33 @@ pub(super) fn positive(s: &str) -> Result<i64> {
     let v = nonnegative(s)?;
     check(v > 0, "Authored parameter is not positive")?;
     Ok(v)
+}
+// Some legacy rows export their identities as float strings ("10001.0"). The
+// identity is the integer part, and only an exact integer value is accepted.
+pub(super) fn legacy_id(s: &str) -> Result<i64> {
+    check(
+        !s.is_empty() && s.len() <= 32,
+        "Authored parameter is malformed",
+    )?;
+    let value = match s.parse::<i64>() {
+        Ok(v) => v,
+        Err(_) => {
+            let v = s
+                .parse::<f64>()
+                .map_err(|_| RuleViolation("Authored parameter is malformed".into()))?;
+            check(v.is_finite(), "Authored parameter is malformed")?;
+            check(
+                (v - v.round()).abs() < f64::EPSILON,
+                "Authored parameter is not an identity",
+            )?;
+            v.round() as i64
+        }
+    };
+    check(
+        value > 0 && value <= i64::from(u32::MAX),
+        "Authored parameter is not a positive identity",
+    )?;
+    Ok(value)
 }
 pub(super) fn identifier_list(s: &str) -> Result<Vec<i64>> {
     check(

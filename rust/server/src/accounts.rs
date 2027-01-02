@@ -4,9 +4,10 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
+    collections::HashMap,
     fs,
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, Mutex},
     time::Duration,
 };
 use zeroize::Zeroizing;
@@ -33,6 +34,23 @@ pub struct Account {
     pub tutorial: TutorialMode,
     pub role_id: i64,
 }
+#[derive(Debug, Clone, Serialize)]
+pub struct AccountSummary {
+    pub id: i64,
+    pub username: String,
+    pub tutorial: TutorialMode,
+    pub role_id: i64,
+    pub created: i64,
+}
+/// An account with at least one live game-gateway session. The web GM console
+/// uses this to auto-target the account the client is logged in as.
+#[derive(Debug, Clone, Serialize)]
+pub struct OnlineAccount {
+    pub id: i64,
+    pub username: String,
+    pub role_id: i64,
+    pub since: u64,
+}
 #[derive(Serialize)]
 pub struct Login {
     pub account: Account,
@@ -41,6 +59,9 @@ pub struct Login {
     pub expires_at: u64,
 }
 
+/// account id -> (username, online since, live binding reference count)
+type OnlineMap = HashMap<i64, (String, u64, u64)>;
+
 // A short-lived SQLite connection is owned only by the blocking worker executing
 // this operation. An HTTP async task never holds a synchronous DB lock.
 #[derive(Clone)]
@@ -48,6 +69,7 @@ pub struct Accounts {
     root: PathBuf,
     schema: String,
     pub seeds: Arc<crate::profiles::ProfileSeeds>,
+    online: Arc<Mutex<OnlineMap>>,
 }
 impl Accounts {
     pub fn open(root: impl AsRef<Path>, schema: impl AsRef<Path>) -> Result<Self> {
@@ -60,6 +82,7 @@ impl Accounts {
             root: fs::canonicalize(root)?,
             schema: fs::read_to_string(schema.as_ref())?,
             seeds: Arc::new(crate::profiles::ProfileSeeds::load(data)?),
+            online: Arc::new(Mutex::new(HashMap::new())),
         };
         let db = store.connect()?;
         db.execute_batch(
@@ -225,6 +248,91 @@ impl Accounts {
             .execute("DELETE FROM tickets WHERE hash=?1", [digest.as_slice()])?;
         Ok(())
     }
+    /// Lists every registered account for the web GM console. Passwords are
+    /// salted Argon2id hashes and are never included.
+    pub fn list(&self) -> Result<Vec<AccountSummary>> {
+        let db = self.connect()?;
+        let mut statement =
+            db.prepare("SELECT id,username,tutorial,created FROM accounts ORDER BY id")?;
+        let rows = statement.query_map([], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, i64>(3)?,
+            ))
+        })?;
+        let mut accounts = Vec::new();
+        for row in rows {
+            let (id, username, mode, created) = row?;
+            accounts.push(AccountSummary {
+                id,
+                username,
+                tutorial: parse_mode(&mode)?,
+                role_id: role_id(id)?,
+                created,
+            });
+        }
+        Ok(accounts)
+    }
+    /// Resolves an account by username without touching its password.
+    pub fn find(&self, username: &str) -> Result<Account> {
+        let (display, canonical) = Self::normalize(username)?;
+        let row: Option<(i64, String, String)> = self
+            .connect()?
+            .query_row(
+                "SELECT id,username,tutorial FROM accounts WHERE canonical=?1",
+                [&canonical],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .optional()?;
+        let (id, name, mode) = row.with_context(|| format!("Account {display} does not exist"))?;
+        Ok(Account {
+            id,
+            username: name,
+            tutorial: parse_mode(&mode)?,
+            role_id: role_id(id)?,
+        })
+    }
+    /// Marks a game-gateway binding as online. Repeat bindings for the same
+    /// account (resume windows) keep a reference count.
+    pub fn register_online(&self, account_id: i64, username: &str) {
+        if let Ok(mut all) = self.online.lock() {
+            let entry = all
+                .entry(account_id)
+                .or_insert((username.to_owned(), crate::now(), 0));
+            entry.0 = username.to_owned();
+            entry.2 = entry.2.saturating_add(1);
+        }
+    }
+    pub fn unregister_online(&self, account_id: i64) {
+        if let Ok(mut all) = self.online.lock()
+            && let Some(state) = all.get_mut(&account_id)
+        {
+            state.2 = state.2.saturating_sub(1);
+            if state.2 == 0 {
+                all.remove(&account_id);
+            }
+        }
+    }
+    pub fn online(&self) -> Vec<OnlineAccount> {
+        match self.online.lock() {
+            Ok(all) => {
+                let mut list = all
+                    .iter()
+                    .map(|(id, (username, since, _))| OnlineAccount {
+                        id: *id,
+                        username: username.clone(),
+                        role_id: role_id(*id).unwrap_or(*id),
+                        since: *since,
+                    })
+                    .collect::<Vec<_>>();
+                list.sort_by_key(|a| a.id);
+                list
+            }
+            Err(_) => Vec::new(),
+        }
+    }
     pub fn inspect(&self, account: &Account) -> Result<serde_json::Value> {
         let db = self.profile(account)?;
         let map: i64 = db.query_row(
@@ -265,6 +373,46 @@ impl Accounts {
                     |r| r.get(0),
                 )?;
                 ensure!(present, "Profile player row is missing");
+                // Additive migrations for tables introduced after profile schema v12.
+                let tx = db.transaction()?;
+                tx.execute_batch(
+                    "CREATE TABLE IF NOT EXISTS qy_collection (role INTEGER NOT NULL REFERENCES qy_player(id), uniq_id INTEGER NOT NULL CHECK(uniq_id BETWEEN 1 AND 4294967295), status INTEGER NOT NULL CHECK(status IN (0,1,2,3)), PRIMARY KEY(role,uniq_id));
+CREATE TABLE IF NOT EXISTS qy_affinity_memoir (role INTEGER NOT NULL REFERENCES qy_player(id), char_uid INTEGER NOT NULL REFERENCES qy_character(instance), id INTEGER NOT NULL CHECK(id BETWEEN 1 AND 4294967295), event_type INTEGER NOT NULL CHECK(event_type BETWEEN 1 AND 4294967295), param INTEGER NOT NULL CHECK(param BETWEEN 0 AND 4294967295), create_ts INTEGER NOT NULL CHECK(create_ts BETWEEN 0 AND 4294967295), companion_days INTEGER NOT NULL CHECK(companion_days BETWEEN 0 AND 4294967295), is_favorite INTEGER NOT NULL DEFAULT 0 CHECK(is_favorite IN (0,1)), is_read INTEGER NOT NULL DEFAULT 0 CHECK(is_read IN (0,1)), PRIMARY KEY(role,char_uid,id));
+CREATE UNIQUE INDEX IF NOT EXISTS qy_affinity_memoir_once ON qy_affinity_memoir(role,char_uid,event_type,param);
+CREATE TABLE IF NOT EXISTS qy_affinity_event_limit (role INTEGER NOT NULL REFERENCES qy_player(id), char_uid INTEGER NOT NULL REFERENCES qy_character(instance), event_type INTEGER NOT NULL, period TEXT NOT NULL, used INTEGER NOT NULL CHECK(used>=0), PRIMARY KEY(role,char_uid,event_type,period));
+CREATE TABLE IF NOT EXISTS qy_affinity_event_day (role INTEGER NOT NULL REFERENCES qy_player(id), day TEXT NOT NULL CHECK(length(day)=10), exp INTEGER NOT NULL CHECK(exp>=0), PRIMARY KEY(role,day));
+CREATE TABLE IF NOT EXISTS qy_affinity_invite_day (role INTEGER PRIMARY KEY REFERENCES qy_player(id), day TEXT NOT NULL CHECK(length(day)=10), used INTEGER NOT NULL CHECK(used BETWEEN 0 AND 100));
+CREATE TABLE IF NOT EXISTS qy_affinity_rollback (role INTEGER PRIMARY KEY REFERENCES qy_player(id), ts INTEGER NOT NULL CHECK(ts>=0));
+CREATE TABLE IF NOT EXISTS qy_follow_channel (role INTEGER NOT NULL REFERENCES qy_player(id), id INTEGER NOT NULL CHECK(id>0), PRIMARY KEY(role,id));
+CREATE TABLE IF NOT EXISTS qy_follow_reward (role INTEGER NOT NULL REFERENCES qy_player(id), id INTEGER NOT NULL CHECK(id>0), PRIMARY KEY(role,id));
+CREATE TABLE IF NOT EXISTS qy_collection_dynamic (role INTEGER NOT NULL REFERENCES qy_player(id), uniq_id INTEGER NOT NULL CHECK(uniq_id BETWEEN 1000000000 AND 4294967295), cfg_id INTEGER NOT NULL CHECK(cfg_id>0), parent_uid INTEGER NOT NULL CHECK(parent_uid>0), block_id INTEGER NOT NULL, x INTEGER NOT NULL CHECK(abs(x)<=10000000), y INTEGER NOT NULL CHECK(abs(y)<=10000000), z INTEGER NOT NULL CHECK(abs(z)<=10000000), pitch INTEGER NOT NULL CHECK(abs(pitch)<=360), yaw INTEGER NOT NULL CHECK(abs(yaw)<=360), roll INTEGER NOT NULL CHECK(abs(roll)<=360), status INTEGER NOT NULL CHECK(status IN (0,1,2,3)), status_time INTEGER NOT NULL, from_type INTEGER NOT NULL, from_id INTEGER NOT NULL, fx INTEGER NOT NULL CHECK(abs(fx)<=10000000), fy INTEGER NOT NULL CHECK(abs(fy)<=10000000), fz INTEGER NOT NULL CHECK(abs(fz)<=10000000), PRIMARY KEY(role,uniq_id));\nCREATE TABLE IF NOT EXISTS qy_buff (role INTEGER NOT NULL REFERENCES qy_player(id), buff INTEGER NOT NULL CHECK(buff>0), attach_time INTEGER NOT NULL CHECK(attach_time>=0), left_time INTEGER NOT NULL CHECK(left_time>=-1), left_battle INTEGER NOT NULL CHECK(left_battle>=-1), PRIMARY KEY(role,buff));
+CREATE TABLE IF NOT EXISTS qy_dungeon_finish (role INTEGER NOT NULL REFERENCES qy_player(id), dungeon INTEGER NOT NULL CHECK(dungeon>0), count INTEGER NOT NULL CHECK(count>=0), PRIMARY KEY(role,dungeon));
+CREATE TABLE IF NOT EXISTS qy_dungeon_type_count (role INTEGER NOT NULL REFERENCES qy_player(id), type INTEGER NOT NULL CHECK(type>0), period TEXT NOT NULL CHECK(length(period)=8), count INTEGER NOT NULL CHECK(count>=0), PRIMARY KEY(role,type,period));
+CREATE TABLE IF NOT EXISTS qy_dungeon_group (role INTEGER NOT NULL REFERENCES qy_player(id), group_id INTEGER NOT NULL CHECK(group_id>0), state INTEGER NOT NULL CHECK(state IN (1,2)), PRIMARY KEY(role,group_id));
+CREATE TABLE IF NOT EXISTS qy_dungeon_active (role INTEGER PRIMARY KEY REFERENCES qy_player(id), dungeon INTEGER NOT NULL CHECK(dungeon>0), drop_id INTEGER NOT NULL CHECK(drop_id>=0), continuous INTEGER NOT NULL CHECK(continuous BETWEEN 1 AND 100), battle_progress INTEGER NOT NULL CHECK(battle_progress>=0), play_id INTEGER NOT NULL CHECK(play_id BETWEEN 0 AND 4294967295), started INTEGER NOT NULL CHECK(started>=0));
+CREATE TABLE IF NOT EXISTS qy_dungeon_select (role INTEGER NOT NULL REFERENCES qy_player(id), dungeon INTEGER NOT NULL CHECK(dungeon>0), drop_id INTEGER NOT NULL CHECK(drop_id>=0), continuous INTEGER NOT NULL CHECK(continuous BETWEEN 1 AND 100), PRIMARY KEY(role,dungeon));
+CREATE TABLE IF NOT EXISTS qy_abyss_active (role INTEGER PRIMARY KEY REFERENCES qy_player(id), abyss INTEGER NOT NULL CHECK(abyss>0), layer INTEGER NOT NULL CHECK(layer>0), room INTEGER NOT NULL CHECK(room>=1), play_id INTEGER NOT NULL CHECK(play_id BETWEEN 1 AND 4294967295));
+CREATE TABLE IF NOT EXISTS qy_abyss_room (role INTEGER NOT NULL REFERENCES qy_player(id), abyss INTEGER NOT NULL CHECK(abyss>0), layer INTEGER NOT NULL CHECK(layer>0), room_index INTEGER NOT NULL CHECK(room_index>=1), finish_time INTEGER NOT NULL CHECK(finish_time BETWEEN 0 AND 86400000), PRIMARY KEY(role,abyss,layer,room_index));
+CREATE TABLE IF NOT EXISTS qy_abyss_clear (role INTEGER NOT NULL REFERENCES qy_player(id), abyss INTEGER NOT NULL CHECK(abyss>0), layer INTEGER NOT NULL CHECK(layer>0), star INTEGER NOT NULL CHECK(star BETWEEN 0 AND 3), passed INTEGER NOT NULL CHECK(passed IN (0,1)), PRIMARY KEY(role,abyss,layer));
+CREATE TABLE IF NOT EXISTS qy_abyss_award (role INTEGER NOT NULL REFERENCES qy_player(id), abyss INTEGER NOT NULL CHECK(abyss>0), star_awarded INTEGER NOT NULL CHECK(star_awarded BETWEEN 0 AND 1000), PRIMARY KEY(role,abyss));
+CREATE TABLE IF NOT EXISTS qy_wanted_entry (role INTEGER NOT NULL REFERENCES qy_player(id), entry INTEGER NOT NULL CHECK(entry>0), poster INTEGER NOT NULL CHECK(poster>0), entered INTEGER NOT NULL CHECK(entered>=0), count INTEGER NOT NULL DEFAULT 0 CHECK(count>=0), PRIMARY KEY(role,entry));
+CREATE TABLE IF NOT EXISTS qy_wanted_state (role INTEGER PRIMARY KEY REFERENCES qy_player(id), entry INTEGER NOT NULL CHECK(entry>0), poster INTEGER NOT NULL CHECK(poster>0), map INTEGER NOT NULL CHECK(map>0), play_id INTEGER NOT NULL CHECK(play_id BETWEEN 1 AND 4294967295));
+CREATE TABLE IF NOT EXISTS qy_wanted_switch (role INTEGER NOT NULL REFERENCES qy_player(id), id INTEGER NOT NULL CHECK(id>0), value INTEGER NOT NULL CHECK(value BETWEEN 0 AND 4294967295), PRIMARY KEY(role,id));
+CREATE TABLE IF NOT EXISTS qy_wanted_talent (role INTEGER NOT NULL REFERENCES qy_player(id), tree INTEGER NOT NULL CHECK(tree>0), earned INTEGER NOT NULL DEFAULT 0 CHECK(earned>=0), used INTEGER NOT NULL DEFAULT 0 CHECK(used>=0), PRIMARY KEY(role,tree));
+CREATE TABLE IF NOT EXISTS qy_wanted_talent_node (role INTEGER NOT NULL REFERENCES qy_player(id), tree INTEGER NOT NULL CHECK(tree>0), node INTEGER NOT NULL CHECK(node>0), PRIMARY KEY(role,node));
+CREATE TABLE IF NOT EXISTS qy_wanted_credit (role INTEGER NOT NULL REFERENCES qy_player(id), week TEXT NOT NULL CHECK(length(week)=8), credit INTEGER NOT NULL CHECK(credit>=0), PRIMARY KEY(role,week));
+CREATE TABLE IF NOT EXISTS qy_wanted_credit_claim (role INTEGER NOT NULL REFERENCES qy_player(id), week TEXT NOT NULL CHECK(length(week)=8), award INTEGER NOT NULL CHECK(award>0), PRIMARY KEY(role,week,award));
+CREATE TABLE IF NOT EXISTS qy_wanted_gem (role INTEGER NOT NULL REFERENCES qy_player(id), gem INTEGER NOT NULL CHECK(gem>0), level INTEGER NOT NULL CHECK(level>0), PRIMARY KEY(role,gem));
+CREATE TABLE IF NOT EXISTS qy_wanted_flags (role INTEGER PRIMARY KEY REFERENCES qy_player(id), gem_auto_off INTEGER NOT NULL DEFAULT 0 CHECK(gem_auto_off IN (0,1)));
+CREATE TABLE IF NOT EXISTS qy_wanted_choose_drop (role INTEGER NOT NULL REFERENCES qy_player(id), entry INTEGER NOT NULL CHECK(entry>0), indexes TEXT NOT NULL, PRIMARY KEY(role,entry));
+CREATE TABLE IF NOT EXISTS qy_wanted_run (role INTEGER PRIMARY KEY REFERENCES qy_player(id), entry INTEGER NOT NULL CHECK(entry>0), poster INTEGER NOT NULL CHECK(poster>0), route INTEGER NOT NULL CHECK(route>=0), map INTEGER NOT NULL CHECK(map>0), play_id INTEGER NOT NULL CHECK(play_id BETWEEN 1 AND 4294967295), step INTEGER NOT NULL CHECK(step>=1), status INTEGER NOT NULL CHECK(status IN (0,1)), event_id INTEGER NOT NULL CHECK(event_id>=0), unlimited INTEGER NOT NULL CHECK(unlimited>=0), revive_count INTEGER NOT NULL CHECK(revive_count>=0), reset_id INTEGER NOT NULL CHECK(reset_id>=0), reset_pos TEXT NOT NULL DEFAULT '{}', reset_rot TEXT NOT NULL DEFAULT '{}', history TEXT NOT NULL DEFAULT '[]', npcs TEXT NOT NULL DEFAULT '[]', coins INTEGER NOT NULL CHECK(coins>=0), coins_total INTEGER NOT NULL CHECK(coins_total>=0));
+CREATE TABLE IF NOT EXISTS qy_wanted_adventure (role INTEGER NOT NULL REFERENCES qy_player(id), adventure INTEGER NOT NULL CHECK(adventure>0), content_id INTEGER NOT NULL CHECK(content_id>=0), dialog_id INTEGER NOT NULL CHECK(dialog_id>=0), option_result INTEGER NOT NULL, PRIMARY KEY(role,adventure));
+CREATE TABLE IF NOT EXISTS qy_wanted_shop (role INTEGER NOT NULL REFERENCES qy_player(id), shop INTEGER NOT NULL CHECK(shop>0), goods INTEGER NOT NULL CHECK(goods>0), count INTEGER NOT NULL CHECK(count>0), PRIMARY KEY(role,shop,goods));
+CREATE TABLE IF NOT EXISTS qy_wanted_bp (role INTEGER NOT NULL REFERENCES qy_player(id), season INTEGER NOT NULL CHECK(season>0), score INTEGER NOT NULL CHECK(score>=0), PRIMARY KEY(role,season));
+CREATE TABLE IF NOT EXISTS qy_lock_picking (role INTEGER PRIMARY KEY REFERENCES qy_player(id), level INTEGER NOT NULL DEFAULT 1 CHECK(level>=1), exp INTEGER NOT NULL DEFAULT 0 CHECK(exp>=0), pin_quality INTEGER NOT NULL DEFAULT 1 CHECK(pin_quality>0), pin_count INTEGER NOT NULL DEFAULT 0 CHECK(pin_count>=0), pin_durability INTEGER NOT NULL DEFAULT 0 CHECK(pin_durability>=0), recover_at INTEGER NOT NULL DEFAULT 0 CHECK(recover_at>=0));",
+                )?;
+                self.seeds.migrate_v12(&tx, account)?;
+                tx.commit()?;
                 return Ok(());
             }
         }

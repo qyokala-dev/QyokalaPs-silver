@@ -1,5 +1,28 @@
 # Rust validation checkpoint — 2026-12-15
 
+> Later update (2026-12-25/26): quest types 27, 51, 52 and 54 are configured
+> as local `wait_book_read`, `wait_guide_complete`, `wait_shop_purchase` and
+> `activate_quest` rules; type 52 is backed by the buff-shop catalog
+> (p_shopbufftable) and qy_shop_purchase. `CS_START_BATTLE` is acknowledged for
+> registered encounters. Skip profiles receive the authored main-city savepoint
+> 12020006 spawn, the skipped checkpoint rewards (600000/600001) and the story
+> character 劳伦 from task 11001 step 11001001. Temporary story teams besides
+> the two prologue sources remain unsupported. Static world collectibles
+> (treasure chests) now serve `CS_COLLECTION_GET_LIST` / `CS_COLLECTION_OPERATE`
+> and grant their `p_droptable_system` fixed drops with idempotent `qy_collection`
+> state. DropID-less container collects are rejected without consuming the
+> object. `CS_NPC_POS_REQ` and `CS_NPC_POS_BY_ID_REQ` serve the composite
+> `P_FunctionalNPCTable` (main/qd/com/com_qd) at scale-100 fixed point, with
+> local nav-point positions for quest-targeted Com NPCs (`npc` domain).
+> Affinity memoir now persists `qy_affinity_memoir` records with list/read/
+> favorite protocols and `SC_AFFINITY_MEMOIR_EVENT_ADD_NTF`, and implements
+> `CS_REQ_AFFINITY_EVENT` (authored `p_affinityevent` limits and daily cap),
+> `CS_REQ_AFFINITY_ASSISTANT`, `CS_REQ_AFFINITY_READ_MEMOIR_PHOTO` and
+> `CS_REQ_AFFINITY_SET_COVER_PHOTO`, with additive v12 profile table migrations.
+> The blocker table below is the
+> 2026-12-15 snapshot; see [the captured audit](RUST-CONTENT-AUDIT.json) for
+> current counts.
+
 ## Rust-only repository checkpoint
 
 The current tree removes the C# server, client tools, test projects, solution,
@@ -150,6 +173,15 @@ behavior is substituted.
 
 The full official campaign, damage/settlement, every item effect, all menu
 mechanics, native UI deployment, subtitles and in-game results are **unverified**.
+
+The 2027-01-01 additions cover worn equipment refine/enchant attribute folding
+(reconstructed against all 1,455 stored equipment profiles and exercised through
+`CS_EQUIPMENT_WEAR` + `CS_OUTSIDE_ATTRIB_QUERY`), the Hilbert's Hotel route
+step/NPC loop with step awards, first-clear settlement, talent tree, weekly
+credit milestones, switches, choose-drop presets, shops and adventures, and the
+persistent lock-picking profile. The workspace test suite reports 84 passing
+tests (`cargo test --workspace --locked`); these are backend checks, not live
+client verification.
 The existing backend's explicit unavailable/template-only paths remain bounded
 as described in [parity](RUST-PARITY.md). Equivalent-workload latency/memory
 measurements have not been made; no performance gain is claimed.
